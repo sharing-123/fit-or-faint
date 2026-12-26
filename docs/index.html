@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fit or Faint. Was it the brain, or the heart?</title>
+<meta name="description" content="An offline AI that reads the ECG after a first seizure or blackout and points out the heart conditions that imitate epilepsy. Tested on three continents.">
+<meta property="og:image" content="https://sharing-123.github.io/fit-or-faint/og.jpg">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='16' fill='%2312070b'/><path d='M4 18h7l2-4 3 11 4-19 2 12h6' fill='none' stroke='%23e8354f' stroke-width='2.2'/></svg>">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports": {"three": "./vendor/three.module.min.js", "three/addons/": "./vendor/addons/"}}</script>
+</head>
+<body>
+<a class="skip" href="#read">Skip to the ECG reader</a>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div id="tags" aria-hidden="true"></div>
+<div id="frame" aria-hidden="true"></div>
+<header><a href="#top">Fit <i>or</i> Faint</a><nav><a href="#read">Read an ECG</a><a href="#proof">Results</a><a href="https://github.com/sharing-123/fit-or-faint">Code</a></nav></header>
+<nav id="rail" aria-label="Scenes"></nav>
+<main id="top"><div id="story"></div><div id="after"></div></main>
+<div id="tip" hidden></div>
+<noscript><p class="plain">This page needs JavaScript. The results and the code are in the repository at github.com/sharing-123/fit-or-faint.</p></noscript>
+<script type="module" src="main.js"></script>
+</body>
+</html>

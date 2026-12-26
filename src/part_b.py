@@ -77,4 +77,23 @@ def develop():
     torch.save({'w': 64, 'th': th, 'sd': [{k: v.cpu() for k, v in n.state_dict().items()} for n in nets]}, 'data/runs/part_b.pt')
     r = dict(cv_auc=roc_auc_score(Y, O), cv_ap=average_precision_score(Y, O), threshold=th, sens_at_th=float((O[Y == 1] > th).mean()), windows=len(X), positives=int(Y.sum()), patients=len(pts))
     json.dump(r, open('results/part_b_dev.json', 'w'), indent=1); print(r)
-if __name__ == '__main__': {'develop': develop}[sys.argv[1]]()
+def external():
+    o = 'results/part_b_external.json'; assert not os.path.exists(o), 'already scored once'
+    c = torch.load('data/runs/part_b.pt'); th = c['th']; ns = []
+    for sd in c['sd']: n = Net(c['w']); n.fc = torch.nn.Linear(n.fc.in_features, 1); n.load_state_dict(sd); ns.append(n.to(dev).eval())
+    S = lambda X: np.mean([score(n, X) for n in ns], 0)
+    X, Y, P = cardiac('cudb'); z = S(X); pt = sorted(set(P[Y == 1])); r = {}
+    r['cudb'] = dict(windows=len(X), positives=int(Y.sum()), patients=len(set(P)), auc=float(roc_auc_score(Y, z)), sens=float((z[Y == 1] > th).mean()), spec=float((z[Y == 0] <= th).mean()),
+                     patients_with_va=len(pt), patients_detected=int(sum((z[(P == p) & (Y == 1)] > th).any() for p in pt)))
+    d = np.load('data/strips/seizeit2_ictal.npz', allow_pickle=False); rows = []
+    for j, m in enumerate(json.loads(q) for q in d['meta']):
+        fs, on, du = float(m['fs']), float(m['on']), float(m['dur']); x = hp(r100(d[f'x{j}'], fs) * (.001 if m['dim'].lower() in ('uv', '\u00b5v') else 1))
+        for tag, a, b in (('ictal', on, on + max(du, 10)), ('before', on - 180, on - 60)):
+            W10 = [x[i:i+W] for i in range(max(0, int(a * 100)), int(b * 100) - W + 1, 500) if i + W <= len(x)]
+            W10 = [w for w in W10 if w.std() > 1e-4]
+            if W10: q = S(np.array(W10, np.float32)); rows.append(dict(j=j, sub=m['sub'], typ=m['typ'], tag=tag, n=len(q), alarms=int((q > th).sum()), run=int(max(np.convolve(q > th, [1, 1, 1], 'valid'), default=0) >= 3) if len(q) >= 3 else 0, mx=float(q.max())))
+    import pandas as pd; D = pd.DataFrame(rows); D.to_csv('data/runs/seizeit2_scores.csv', index=False)
+    for tag, g in D.groupby('tag'): r['seizeit2_' + tag] = dict(seizures=len(g), patients=int(g['sub'].nunique()), windows=int(g.n.sum()), window_false_alarm=float(g.alarms.sum() / g.n.sum()), any_alarm=float((g.alarms > 0).mean()), sustained_alarm=float(g.run.mean()))
+    r['by_type'] = {k: dict(n=len(g), any_alarm=float((g.alarms > 0).mean()), sustained=float(g.run.mean())) for k, g in D[D.tag == 'ictal'].groupby('typ')}
+    json.dump(r, open(o, 'w'), indent=1); print(json.dumps(r, indent=1))
+if __name__ == '__main__': {'develop': develop, 'external': external}[sys.argv[1]]()

@@ -1,0 +1,163 @@
+"""Writes README.md. Every result is read from docs/evidence.json, so the text cannot drift from the files."""
+import json, sys
+E = json.load(open(sys.argv[1] if len(sys.argv) > 1 else 'docs/evidence.json')); X = E['ext']; R = lambda k, m='12': X[k]['res'][m]['red_flag']; P = E['part_b']['ext']; B = E['beat']; F, L = E['paper'], E['placebo']; I = E['internal']
+NM = dict(georgia='Georgia, USA', sph='Shandong, China', code15='Minas Gerais, Brazil'); N = sum(v['n'] for v in X.values()); D = sum(s['n'] for s in E['sets'] if s['open']); pc = lambda x, d=0: f'{x*100:.{d}f}%'; ci = lambda d: f"{d['ci'][0]:.3f} to {d['ci'][1]:.3f}"
+SITE, REPO, API, NB = 'https://sharing-123.github.io/fit-or-faint/', 'https://github.com/sharing-123/fit-or-faint', 'https://fit-or-faint.vercel.app', 'https://colab.research.google.com/github/sharing-123/fit-or-faint/blob/main/notebook/fit_or_faint.ipynb'
+bd = lambda t, a, b, h, c='e2a27a', x='': f'<a href="{h}"><img src="https://img.shields.io/badge/{a}-{b}-{c}?style=for-the-badge&labelColor=18090e{x}" alt="{t}"></a>'
+G = [('balance', 'The balance', 'The brain and the heart on one scale. On the live page it tips with the ECG you load.'), ('silence', 'Twelve seconds', 'When blood stops reaching the brain, the body often jerks. That is why a faint can pass for a fit.'), ('twelve', 'Twelve views', 'The one test the guideline asks for after a first suspected seizure.'), ('library', 'The locked jars', f'Each bead is 50 ECGs. The red jars stayed shut until the networks were frozen.'), ('verdict', 'The verdict', 'One column for each place the AI had never seen, filled to its AUROC.'), ('causes', 'The causes', 'Eight rhythm and conduction findings, each tested by itself.'), ('single', 'One lead', 'Twelve leads fold into one, for a monitor, a watch or a strip of paper.'), ('seizures', 'Real seizures', f"{E['hr']['readable']} readable seizures around the brain, further out as the heart beats faster.")]
+gal = '\n'.join('<tr>' + ''.join(f'<td width="50%"><img src="assets/{i}.webp" width="100%" alt="{t}"><br><sub><i>{t}.</i> {w}</sub></td>' for i, t, w in G[j:j+2]) + '</tr>' for j in range(0, 8, 2))
+HN = dict(avb_high='High-grade AV block', avb_first='First-degree block', bbb='Bundle branch block', preexc='Pre-excitation', long_qt='Long QT', ventricular='Ventricular beats', atrial_arr='Atrial arrhythmia', paced='Paced rhythm', hypertrophy='Ventricular hypertrophy', infarct_q='Infarct or Q waves', t_inversion='T-wave inversion')
+def cell(k, h): d = X[k]['res']['12'].get(h); return f"{d['auc']:.3f} ({d['n_pos']:,})" if d and 'auc' in d else f"too few ({d['n_pos']})" if d else 'not labelled'
+tab = '\n'.join(f'| {n} | ' + ' | '.join(cell(k, h) for k in X) + ' |' for h, n in HN.items())
+main = '\n'.join(f"| {NM[k]} | {X[k]['n']:,} | {R(k)['n_pos']:,} | **{R(k)['auc']:.3f}** ({ci(R(k))}) | {R(k,'II')['auc']:.3f} | {R(k,'I')['auc']:.3f} | {pc(R(k)['sens'])} | {pc(R(k)['spec'])} |" for k in X)
+pic = lambda n, a: f'<picture>\n  <source media="(prefers-color-scheme: light)" srcset="assets/{n}-light.svg">\n  <img src="assets/{n}-dark.svg" width="100%" alt="{a}">\n</picture>'
+lo, hi = min(R(k)['auc'] for k in X), max(R(k)['auc'] for k in X)
+open('README.md', 'w', encoding='utf8', newline='\n').write(f'''<p align="center"><a href="{SITE}"><img src="assets/banner.webp" width="100%" alt="Fit or faint, a brain and a heart on a balance"></a></p>
+
+<h1 align="center">Fit or Faint</h1>
+
+<p align="center"><em>Someone falls and jerks. Was it the brain, or the heart?</em></p>
+
+<p align="center">
+  {bd('Live 3D page', 'Live', '3D_page', SITE)}
+  {bd('Open the notebook in Colab', 'Open_in', 'Colab', NB, x='&logo=googlecolab&logoColor=e2a27a')}
+  {bd('Offline app', 'Offline_app', 'one_file', SITE + 'app/', 'ff5a70')}
+  {bd('Open API', 'API', 'no_login', API + '/api/read', '7fd0e6')}
+  <a href="{REPO}/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/sharing-123/fit-or-faint/ci.yml?style=for-the-badge&label=Numbers_checked&labelColor=18090e&color=e2a27a" alt="Tests"></a>
+</p>
+
+<p align="center">Muhammad Allam Rafi <a href="https://orcid.org/0009-0000-3771-4486"><img src="https://img.shields.io/badge/ORCID-0009--0000--3771--4486-a6ce39?logo=orcid&logoColor=white" alt="ORCID 0009-0000-3771-4486"></a></p>
+
+<p align="center"><a href="#the-question">Question</a> &nbsp;·&nbsp; <a href="#what-came-back">Results</a> &nbsp;·&nbsp; <a href="#walk-through-it">Gallery</a> &nbsp;·&nbsp; <a href="#use-it">Use it</a> &nbsp;·&nbsp; <a href="#how-it-was-done">Method</a> &nbsp;·&nbsp; <a href="#what-it-cannot-do">Limits</a> &nbsp;·&nbsp; <a href="#check-it-yourself">Check it</a></p>
+
+{pic('stats', f'{N:,} ECGs kept locked, AUROC {lo:.3f} to {hi:.3f}')}
+
+<p align="center"><a href="{SITE}"><img src="assets/journey.webp" width="100%" alt="One walk through a hall, from a brain and a heart on a scale to a ring of real seizures"></a></p>
+<p align="center"><sub>One walk through all eight scenes. The beads, columns and ring are drawn from the files in <a href="results">results</a>. <a href="{SITE}">Walk it yourself</a>.</sub></p>
+
+## The question
+
+In a filmed study of fainting in healthy volunteers, 38 of the 42 people who fully blacked out had jerking movements ([Lempert 1994](https://doi.org/10.1002/ana.410360217)). To a witness that is a seizure. In a group of 74 people with ongoing attacks and a diagnosis of epilepsy, 31 were found to have something else ([Zaidi 2000](https://doi.org/10.1016/s0735-1097(00)00700-2)). When the cause is a heart block or a dangerous rhythm, epilepsy drugs will not stop the next attack.
+
+NICE already asks for a 12-lead ECG after a first suspected seizure, to look for heart conditions that mimic one ([NG217](https://www.nice.org.uk/guidance/ng217), 1.2.2), and lists the red flags to look for ([CG109](https://www.nice.org.uk/guidance/cg109), 1.1.2). Somebody still has to read it, at night, in a small hospital. We built a reader for that moment. It fits in one file and needs no internet.
+
+A PubMed search for AI, ECG and first seizure or blackout (26 December 2026) returned two papers, and neither was a tool that triages the ECG.
+
+## What came back
+
+The networks learned from {D:,} ECGs from Germany and China. Then they met {N:,} ECGs from three other hospital systems, once, with weights and alarm limits already fixed.
+
+{pic('forest', 'AUROC of the red flag in each external set')}
+
+| Place | ECGs | With a red flag | AUROC, 12 leads (95% CI) | Lead II only | Lead I only | Caught | Passed as clear |
+|---|---|---|---|---|---|---|---|
+{main}
+
+"Caught" is sensitivity and "passed as clear" is specificity, both at the limit chosen on German and Chinese tuning data.
+
+<details><summary><b>Every finding in every place</b></summary>
+
+AUROC with the number of positive ECGs in brackets.
+
+| Finding | {' | '.join(NM[k] for k in X)} |
+|---|{'---|' * len(X)}
+{tab}
+
+</details>
+
+**During an attack.** A second network watches one lead for ventricular tachycardia, flutter or fibrillation. In the Creighton database it caught {P['cudb']['patients_detected']} of {P['cudb']['patients_with_va']} patients at least once, with {pc(P['cudb']['sens'])} sensitivity and {pc(P['cudb']['spec'])} specificity for ten-second windows. We then ran it on {P['seizeit2_ictal']['seizures']} real epileptic seizures from {P['seizeit2_ictal']['patients']} people. It gave a false alarm in {pc(P['seizeit2_ictal']['any_alarm'], 1)}, and three alarms in a row in {pc(P['seizeit2_ictal']['sustained_alarm'], 1)}.
+
+**What the brain does to the heart.** The peak heart rate during a seizure stood a median of {B['rise'][0]:.0f} beats a minute above baseline (95% CI {B['rise'][1]:.0f} to {B['rise'][2]:.0f}). The same measure in an equal stretch before the attack gave {B['control_rise'][0]:.0f} ({B['control_rise'][1]:.0f} to {B['control_rise'][2]:.0f}). This part was exploratory and was not in the plan. We found no clear difference between seizures from the left and right side ({B['side_difference_right_minus_left'][0]:.0f} beats, {B['side_difference_right_minus_left'][1]:.0f} to {B['side_difference_right_minus_left'][2]:.0f}).
+
+{pic('pulse', 'Heart rate around the start of real seizures')}
+
+**Two checks that could have sunk it.** Trained on shuffled labels, the same pipeline scored {L['auc']:.3f}, which is chance. On {F['n']:,} held-out strips drawn on paper and photographed in simulation, lead II scored {F['auc_photo']:.3f}, against {F['auc_digital']:.3f} from the clean signal.
+
+## Walk through it
+
+<table>
+{gal}
+</table>
+
+## Use it
+
+**In the browser.** [Open the page]({SITE}#read). Load a CSV, pick a real recording, or photograph a paper strip. English and Indonesian.
+
+**With no internet.** Save [one HTML file]({SITE}app/) to a phone or a memory card. The networks, the paper reader and the samples are inside it.
+
+**Ask a colleague.** One button seals the trace with a key that stays in the link. The server stores only ciphertext and drops it after 72 hours. No login.
+
+**In Python**, with numpy as the only requirement:
+
+```python
+import fit_or_faint as ff
+
+ff.read(ecg, fs=500)              # 12 leads in millivolts
+ff.read({{"II": lead_two}}, fs=250) # or a single one
+ff.strip(lead_two, fs=250)        # during an attack
+```
+
+**Over HTTP**, with no account and no key. Nothing is stored.
+
+```bash
+curl -X POST {API}/api/read -H "Content-Type: application/json" \\
+  -d '{{"fs": 500, "mode": "after", "leads": {{"II": [0.02, 0.03]}}}}'   # at least five seconds of samples
+```
+
+## How it was done
+
+```mermaid
+%%{{init: {{"theme": "base", "themeVariables": {{"primaryColor": "#2a1016", "primaryTextColor": "#f6ece0", "primaryBorderColor": "#e2a27a", "lineColor": "#b07a55", "fontFamily": "Georgia"}}}}}}%%
+flowchart LR
+    A[PTB-XL, Germany<br>Chapman-Ningbo, China<br>{D:,} ECGs] --> B[Three networks<br>907,205 weights each]
+    B --> C{{{{Frozen<br>weights and limits}}}}
+    C --> D[Georgia, USA]
+    C --> E[Shandong, China]
+    C --> F[Minas Gerais, Brazil]
+    B --> G[Bedside mode<br>VFDB, MIT-BIH]
+    G --> H[Creighton<br>ventricular rhythms]
+    G --> I[SeizeIT2<br>real seizures]
+```
+
+Ten seconds, 100 samples a second, twelve leads. Leads were hidden at random during training, so the networks also work with one. The browser runs them in plain JavaScript written for this project, and the tests hold it to the same answers as Python. [PROTOCOL.md](PROTOCOL.md) was committed before training. It is a dated file in git, and nobody outside witnessed it.
+
+**Changes from the plan.** We planned three parts of CODE-15% and used one (part 17, {X.get('code15', dict(n=0))['n']:,} people), because the other downloads failed. The photo test and the heart-rate analysis were added later.
+
+| Data | Role | Source |
+|---|---|---|
+| PTB-XL | development | [Wagner 2020](https://doi.org/10.1038/s41597-020-0495-6), CC BY 4.0 |
+| Chapman-Shaoxing-Ningbo | development | [Zheng 2020](https://doi.org/10.1038/s41597-020-0386-x), CC BY 4.0 |
+| Georgia | external | [Perez Alday 2021](https://doi.org/10.1088/1361-6579/abc960), CC BY 4.0 |
+| SPH | external | [Liu 2022](https://doi.org/10.1038/s41597-022-01403-5), CC0 |
+| CODE-15% | external | [Ribeiro 2020](https://doi.org/10.1038/s41467-020-15432-4), CC BY 4.0 |
+| VFDB, MIT-BIH, NSTDB, CUDB | bedside mode | [PhysioNet](https://physionet.org/), ODC-By |
+| SeizeIT2 | real seizures | [Bhagubai 2025](https://doi.org/10.1038/s41597-025-05580-x), CC0 |
+
+All are public and de-identified. Nobody was recruited for this work.
+
+## What it cannot do
+
+- It finds ECG changes. It cannot say what caused a blackout, and it has not been tested in people with a first seizure. That study comes next.
+- A clear reading does not clear the heart. An arrhythmia can be gone by the time the ECG is taken.
+- Brugada pattern and short QT are not covered, because open data hold too few labelled cases.
+- The labels come from the hospitals that shared the data, and their habits differ. In Brazil only three of the eight findings were labelled.
+- The photo test used simulated photographs. Creased and faded paper will be harder.
+- It is a research prototype and not a medical device.
+
+## Check it yourself
+
+```bash
+pip install numpy pytest
+pytest -q tests/test_package.py      # browser, Python, API and the numbers above must agree
+```
+
+To train from scratch, install `requirements-train.txt` and run `src/fetch_12lead.py`, `src/fetch_strips.py`, `src/prep_sph.py`, `src/prep_code15.py`, `src/train.py`, `src/evaluate.py` and `src/part_b.py` in that order. Data are not in this repository.
+
+## AI disclosure
+
+Claude (Anthropic) was used to write code, draft text and search the literature, under the direction of the author. The networks were trained from scratch on the data above and contain no language model. The 3D organs come from the [HuBMAP Human Reference Atlas](https://humanatlas.io/) (CC BY 4.0) and were simplified for the web. The page uses three.js (MIT) and the Cormorant and Instrument Sans fonts (OFL).
+
+## Cite
+
+See [CITATION.cff](CITATION.cff). Code under [MIT](LICENSE).
+'''); print('README', len(open('README.md', encoding='utf8').read()))

@@ -1,0 +1,140 @@
+{
+ "cudb": {
+  "windows": 8552,
+  "positives": 1868,
+  "patients": 35,
+  "auc": 0.9589998551944816,
+  "sens": 0.6579229122055674,
+  "spec": 0.9762118491921006,
+  "patients_with_va": 33,
+  "patients_detected": 33
+ },
+ "seizeit2_before": {
+  "seizures": 841,
+  "patients": 120,
+  "windows": 19232,
+  "window_false_alarm": 0.0005199667221297837,
+  "any_alarm": 0.005945303210463734,
+  "sustained_alarm": 0.0011890606420927466
+ },
+ "seizeit2_ictal": {
+  "seizures": 853,
+  "patients": 120,
+  "windows": 8879,
+  "window_false_alarm": 0.002027255321545219,
+  "any_alarm": 0.009378663540445486,
+  "sustained_alarm": 0.0011723329425556857
+ },
+ "by_type": {
+  "sz_foc_a_m_automatisms": {
+   "n": 4,
+   "any_alarm": 0.0,
+   "sustained": 0.0
+  },
+  "sz_foc_a_m_hyperkinetic": {
+   "n": 158,
+   "any_alarm": 0.006329113924050633,
+   "sustained": 0.0
+  },
+  "sz_foc_a_nm": {
+   "n": 66,
+   "any_alarm": 0.0,
+   "sustained": 0.0
+  },
+  "sz_foc_a_nm_behavior": {
+   "n": 38,
+   "any_alarm": 0.0,
+   "sustained": 0.0
+  },
+  "sz_foc_a_um": {
+   "n": 49,
+   "any_alarm": 0.0,
+   "sustained": 0.0
+  },
+  "sz_foc_f2b": {
+   "n": 51,
+   "any_alarm": 0.0392156862745098,
+   "sustained": 0.0
+  },
+  "sz_foc_ia": {
+   "n": 34,
+   "any_alarm": 0.0,
+   "sustained": 0.0
+  },
+  "sz_foc_ia_m_automatisms": {
+   "n": 59,
+   "any_alarm": 0.0,
+   "sustained": 0.0
+  },
+  "sz_foc_ia_m_clonic": {
+   "n": 1,
+   "any_alarm": 0.0,
+   "sustained": 0.0
+  },
+  "sz_foc_ia_m_hyperkinetic": {
+   "n": 98,
+   "any_alarm": 0.030612244897959183,
+   "sustained": 0.01020408163265306
+  },
+  "sz_foc_ia_m_tonic": {
+   "n": 23,
+   "any_alarm": 0.043478260869565216,
+   "sustained": 0.0
+  },
+  "sz_foc_ia_nm": {
+   "n": 160,
+   "any_alarm": 0.00625,
+   "sustained": 0.0
+  },
+  "sz_foc_ia_nm_behavior": {
+   "n": 2,
+   "any_alarm": 0.0,
+   "sustained": 0.0
+  },
+  "sz_foc_ia_um": {
+   "n": 7,
+   "any_alarm": 0.0,
+   "sustained": 0.0
+  },
+  "sz_foc_ua_m": {
+   "n": 3,
+   "any_alarm": 0.0,
+   "sustained": 0.0
+  },
+  "sz_foc_ua_m_automatisms": {
+   "n": 2,
+   "any_alarm": 0.0,
+   "sustained": 0.0
+  },
+  "sz_foc_ua_m_hyperkinetic": {
+   "n": 5,
+   "any_alarm": 0.0,
+   "sustained": 0.0
+  },
+  "sz_foc_ua_m_tonic": {
+   "n": 2,
+   "any_alarm": 0.0,
+   "sustained": 0.0
+  },
+  "sz_foc_ua_nm": {
+   "n": 38,
+   "any_alarm": 0.0,
+   "sustained": 0.0
+  },
+  "sz_foc_ua_nm_behavior": {
+   "n": 15,
+   "any_alarm": 0.0,
+   "sustained": 0.0
+  },
+  "sz_foc_ua_um": {
+   "n": 37,
+   "any_alarm": 0.0,
+   "sustained": 0.0
+  },
+  "sz_uo_nm": {
+   "n": 1,
+   "any_alarm": 0.0,
+   "sustained": 0.0
+  }
+ }
+}

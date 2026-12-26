@@ -41,7 +41,7 @@ def test_page_and_readme_match_results():
     assert not E.get("mock")
     text = (ROOT / "README.md").read_text(encoding="utf8")
     for k, v in E["ext"].items():
-        r = json.loads((ROOT / f"results/external_{k}.json").read_text())
+        r = json.loads((ROOT / f"results/external_{k}_v2.json").read_text())
         assert r["res"] == v["res"] and r["n"] == v["n"]
         for mode in ("12", "II", "I"):
             assert f"{r['res'][mode]['red_flag']['auc']:.3f}" in text, (k, mode)

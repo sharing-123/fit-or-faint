@@ -1,10 +1,10 @@
 """Writes README.md. Every result is read from docs/evidence.json, so the text cannot drift from the files."""
 import json, sys
-E = json.load(open(sys.argv[1] if len(sys.argv) > 1 else 'docs/evidence.json')); X = E['ext']; R = lambda k, m='12': X[k]['res'][m]['red_flag']; P = E['part_b']['ext']; B = E['beat']; F, L = E['paper'], E['placebo']; I = E['internal']
+E = json.load(open(sys.argv[1] if len(sys.argv) > 1 else 'docs/evidence.json')); X = E['ext']; R = lambda k, m='12': X[k]['res'][m]['red_flag']; P = E['part_b']['ext']; B = E['beat']; F, L = E['paper'], E['placebo']; I = E['internal']; V, W = E['v1'], E['why']; O = lambda k: V[k]['res']['12']['red_flag']
 NM = dict(code15b='Minas Gerais, Brazil', cpsc='11 hospitals, China', georgia='Georgia, USA', sph='Shandong, China'); N = sum(v['n'] for v in X.values()); D = sum(s['n'] for s in E['sets'] if s['open']); pc = lambda x, d=0: f'{x*100:.{d}f}%'; ci = lambda d: f"{d['ci'][0]:.3f} to {d['ci'][1]:.3f}"
 SITE, REPO, API, NB = 'https://sharing-123.github.io/fit-or-faint/', 'https://github.com/sharing-123/fit-or-faint', 'https://fit-or-faint.vercel.app', 'https://colab.research.google.com/github/sharing-123/fit-or-faint/blob/main/notebook/fit_or_faint.ipynb'
 bd = lambda t, a, b, h, c='e2a27a', x='': f'<a href="{h}"><img src="https://img.shields.io/badge/{a}-{b}-{c}?style=for-the-badge&labelColor=18090e{x}" alt="{t}"></a>'
-G = [('balance', 'The balance', 'The brain and the heart on one scale. On the live page it tips with the ECG you load.'), ('silence', 'Twelve seconds', 'When blood stops reaching the brain, the body often jerks. That is why a faint can pass for a fit.'), ('twelve', 'Twelve views', 'The one test the guideline asks for after a first suspected seizure.'), ('library', 'The locked jars', f'Each bead is 50 ECGs. The red jars stayed shut until the networks were frozen.'), ('verdict', 'The verdict', 'One column for each place the AI had never seen, filled to its AUROC.'), ('causes', 'The causes', 'Eight rhythm and conduction findings, each tested by itself.'), ('single', 'One lead', 'Twelve leads fold into one, for a monitor, a watch or a strip of paper.'), ('seizures', 'Real seizures', f"{E['hr']['readable']} readable seizures around the brain, further out as the heart beats faster.")]
+G = [('balance', 'The balance', 'The brain and the heart on one scale. On the live page it tips with the ECG you load.'), ('silence', 'Twelve seconds', 'When blood stops reaching the brain, the body often jerks. That is why a faint can pass for a fit.'), ('twelve', 'Twelve views', 'The one test the guideline asks for after a first suspected seizure.'), ('library', 'The locked jars', f'Each bead is 50 ECGs. The networks never learned from the red jars.'), ('verdict', 'The verdict', 'One column for each collection the AI never learned from, filled to its AUROC.'), ('causes', 'The causes', 'Eight rhythm and conduction findings, each tested by itself.'), ('single', 'One lead', 'Twelve leads fold into one, for a monitor, a watch or a strip of paper.'), ('seizures', 'Real seizures', f"{E['hr']['readable']} readable seizures around the brain, further out as the heart beats faster.")]
 gal = '\n'.join('<tr>' + ''.join(f'<td width="50%"><img src="assets/{i}.webp" width="100%" alt="{t}"><br><sub><i>{t}.</i> {w}</sub></td>' for i, t, w in G[j:j+2]) + '</tr>' for j in range(0, 8, 2))
 HN = dict(avb_high='High-grade AV block', avb_first='First-degree block', bbb='Bundle branch block', preexc='Pre-excitation', long_qt='Long QT', ventricular='Ventricular beats', atrial_arr='Atrial arrhythmia', paced='Paced rhythm', hypertrophy='Ventricular hypertrophy', infarct_q='Infarct or Q waves', t_inversion='T-wave inversion')
 def cell(k, h): d = X[k]['res']['12'].get(h); return f"{d['auc']:.3f} ({d['n_pos']:,})" if d and 'auc' in d else f"too few ({d['n_pos']})" if d else 'not labelled'
@@ -30,7 +30,7 @@ open('README.md', 'w', encoding='utf8', newline='\n').write(f'''<p align="center
 
 <p align="center"><a href="#the-question">Question</a> &nbsp;·&nbsp; <a href="#what-came-back">Results</a> &nbsp;·&nbsp; <a href="#walk-through-it">Gallery</a> &nbsp;·&nbsp; <a href="#use-it">Use it</a> &nbsp;·&nbsp; <a href="#how-it-was-done">Method</a> &nbsp;·&nbsp; <a href="#what-it-cannot-do">Limits</a> &nbsp;·&nbsp; <a href="#check-it-yourself">Check it</a></p>
 
-{pic('stats', f'{N:,} ECGs kept locked, AUROC {lo:.3f} to {hi:.3f}')}
+{pic('stats', f'{N:,} ECGs the networks never learned from, AUROC {lo:.3f} to {hi:.3f}')}
 
 <p align="center"><a href="{SITE}"><img src="assets/journey.webp" width="100%" alt="One walk through a hall, from a brain and a heart on a scale to a ring of real seizures"></a></p>
 <p align="center"><sub>One walk through all eight scenes. The beads, columns and ring are drawn from the files in <a href="results">results</a>. <a href="{SITE}">Walk it yourself</a>.</sub></p>
@@ -45,7 +45,9 @@ A PubMed search for AI, ECG and first seizure or blackout (26 December 2026) ret
 
 ## What came back
 
-The networks learned from {D:,} ECGs from Germany and China. Then they met {N:,} ECGs from three other hospital systems, once, with weights and alarm limits already fixed.
+The networks learned from {D:,} ECGs from Germany and China. The final version was then frozen and opened two new collections, once: {X['code15b']['n']:,} people from Minas Gerais in Brazil, and {X['cpsc']['n']:,} ECGs from 11 hospitals in China.
+
+Georgia and Shandong are a second look. An earlier version had already been there, and [it broke](#the-first-version-broke).
 
 {pic('forest', 'AUROC of the red flag in each external set')}
 
@@ -53,7 +55,7 @@ The networks learned from {D:,} ECGs from Germany and China. Then they met {N:,}
 |---|---|---|---|---|---|---|---|
 {main}
 
-"Caught" is sensitivity and "passed as clear" is specificity, both at the limit chosen on German and Chinese tuning data.
+In Brazil three of the eight findings were labelled, and in the 11 hospitals four. A true finding without a label counts as a false alarm there, which lowers the last column. "Caught" is sensitivity and "passed as clear" is specificity, both at the limit chosen on German and Chinese tuning data.
 
 <details><summary><b>Every finding in every place</b></summary>
 
@@ -65,13 +67,27 @@ AUROC with the number of positive ECGs in brackets.
 
 </details>
 
-**During an attack.** A second network watches one lead for ventricular tachycardia, flutter or fibrillation. In the Creighton database it caught {P['cudb']['patients_detected']} of {P['cudb']['patients_with_va']} patients at least once, with {pc(P['cudb']['sens'])} sensitivity and {pc(P['cudb']['spec'])} specificity for ten-second windows. We then ran it on {P['seizeit2_ictal']['seizures']} real epileptic seizures from {P['seizeit2_ictal']['patients']} people. It gave a false alarm in {pc(P['seizeit2_ictal']['any_alarm'], 1)}, and three alarms in a row in {pc(P['seizeit2_ictal']['sustained_alarm'], 1)}.
+### The first version broke
+
+| Version 1, scored once | ECGs | AUROC, 12 leads (95% CI) |
+|---|---|---|
+| Shandong | {V['sph']['n']:,} | {O('sph')['auc']:.3f} ({ci(O('sph'))}) |
+| Georgia | {V['georgia']['n']:,} | {O('georgia')['auc']:.3f} ({ci(O('georgia'))}) |
+| Minas Gerais, first group | {V['code15']['n']:,} | {O('code15')['auc']:.3f} ({ci(O('code15'))}) |
+
+In Brazil the calmest third of recordings scored {W['brazil_by_wander'][0]['auc']:.3f} and the third with the most baseline drift {W['brazil_by_wander'][2]['auc']:.3f}. We had trained on tidy ECGs, and a field ECG is rarely tidy. In Georgia, {W['georgia_long_qt_alone']['n']:,} ECGs carried a red flag only for a long QT label. Without them version 1 would have scored {W['georgia_long_qt_alone']['auc_without']:.3f}. That is an analysis made afterwards, so it does not replace the first score.
+
+Version 2 removes baseline drift ([Tarvainen 2002](https://doi.org/10.1109/10.979357)) and trains on noise, wrong gain and cut-off recordings. The change was [written down](PROTOCOL.md) before version 2 was trained, and it used no external recording. On the {X['code15b']['n']:,} new Brazilian patients, version 1 scored {O('code15b')['auc']:.3f} and version 2 scored **{R('code15b')['auc']:.3f}**.
+
+### During an attack
+
+A second network watches one lead for ventricular tachycardia, flutter or fibrillation. In the Creighton database it caught {P['cudb']['patients_detected']} of {P['cudb']['patients_with_va']} patients at least once, with {pc(P['cudb']['sens'])} sensitivity and {pc(P['cudb']['spec'])} specificity for ten-second windows. We then ran it on {P['seizeit2_ictal']['seizures']} real epileptic seizures from {P['seizeit2_ictal']['patients']} people. It gave a false alarm in {pc(P['seizeit2_ictal']['any_alarm'], 1)}, and three alarms in a row in {pc(P['seizeit2_ictal']['sustained_alarm'], 1)}.
 
 **What the brain does to the heart.** The peak heart rate during a seizure stood a median of {B['rise'][0]:.0f} beats a minute above baseline (95% CI {B['rise'][1]:.0f} to {B['rise'][2]:.0f}). The same measure in an equal stretch before the attack gave {B['control_rise'][0]:.0f} ({B['control_rise'][1]:.0f} to {B['control_rise'][2]:.0f}). This part was exploratory and was not in the plan. We found no clear difference between seizures from the left and right side ({B['side_difference_right_minus_left'][0]:.0f} beats, {B['side_difference_right_minus_left'][1]:.0f} to {B['side_difference_right_minus_left'][2]:.0f}).
 
 {pic('pulse', 'Heart rate around the start of real seizures')}
 
-**Two checks that could have sunk it.** Trained on shuffled labels, the same pipeline scored {L['auc']:.3f}, which is chance. On {F['n']:,} held-out strips drawn on paper and photographed in simulation, lead II scored {F['auc_photo']:.3f}, against {F['auc_digital']:.3f} from the clean signal.
+**Two checks that could have sunk it.** Three networks trained on shuffled labels scored {', '.join(f'{v:.3f}' for v in L['each'])}, with a mean of {L['auc']:.3f}. Chance is 0.5. On {F['n']:,} held-out strips drawn on paper and photographed in simulation, lead II scored {F['auc_photo']:.3f}, against {F['auc_digital']:.3f} from the clean signal.
 
 ## Walk through it
 
@@ -110,10 +126,11 @@ curl -X POST {API}/api/read -H "Content-Type: application/json" \\
 %%{{init: {{"theme": "base", "themeVariables": {{"primaryColor": "#2a1016", "primaryTextColor": "#f6ece0", "primaryBorderColor": "#e2a27a", "lineColor": "#b07a55", "fontFamily": "Georgia"}}}}}}%%
 flowchart LR
     A[PTB-XL, Germany<br>Chapman-Ningbo, China<br>{D:,} ECGs] --> B[Three networks<br>907,205 weights each]
-    B --> C{{{{Frozen<br>weights and limits}}}}
-    C --> D[Georgia, USA]
-    C --> E[Shandong, China]
-    C --> F[Minas Gerais, Brazil]
+    B --> C{{{{Version 1<br>frozen}}}}
+    C --> D[Shandong, Georgia,<br>Minas Gerais]
+    D -->|broke on rough ECGs| E{{{{Version 2<br>same training data, frozen}}}}
+    E --> F[Minas Gerais, new patients]
+    E --> K[11 hospitals, China]
     B --> G[Bedside mode<br>VFDB, MIT-BIH]
     G --> H[Creighton<br>ventricular rhythms]
     G --> I[SeizeIT2<br>real seizures]
@@ -121,12 +138,13 @@ flowchart LR
 
 Ten seconds, 100 samples a second, twelve leads. Leads were hidden at random during training, so the networks also work with one. The browser runs them in plain JavaScript written for this project, and the tests hold it to the same answers as Python. [PROTOCOL.md](PROTOCOL.md) was committed before training. It is a dated file in git, and nobody outside witnessed it.
 
-**Changes from the plan.** We planned three parts of CODE-15% and used one (part 17, {X.get('code15', dict(n=0))['n']:,} people), because the other downloads failed. The photo test and the heart-rate analysis were added later.
+**Changes from the plan.** We planned to score three parts of CODE-15% together. Downloads failed at first, so version 1 met part 17 alone and version 2 met part 0. Part 9 was not used. The photo test and the heart-rate analysis were added later.
 
 | Data | Role | Source |
 |---|---|---|
 | PTB-XL | development | [Wagner 2020](https://doi.org/10.1038/s41597-020-0495-6), CC BY 4.0 |
 | Chapman-Shaoxing-Ningbo | development | [Zheng 2020](https://doi.org/10.1038/s41597-020-0386-x), CC BY 4.0 |
+| CPSC 2018 | external, version 2 | [Liu 2018](https://doi.org/10.1166/jmihi.2018.2442), CC BY 4.0 |
 | Georgia | external | [Perez Alday 2021](https://doi.org/10.1088/1361-6579/abc960), CC BY 4.0 |
 | SPH | external | [Liu 2022](https://doi.org/10.1038/s41597-022-01403-5), CC0 |
 | CODE-15% | external | [Ribeiro 2020](https://doi.org/10.1038/s41467-020-15432-4), CC BY 4.0 |
@@ -140,7 +158,7 @@ All are public and de-identified. Nobody was recruited for this work.
 - It finds ECG changes. It cannot say what caused a blackout, and it has not been tested in people with a first seizure. That study comes next.
 - A clear reading does not clear the heart. An arrhythmia can be gone by the time the ECG is taken.
 - Brugada pattern and short QT are not covered, because open data hold too few labelled cases.
-- The labels come from the hospitals that shared the data, and their habits differ. In Brazil only three of the eight findings were labelled.
+- The labels come from the hospitals that shared the data, and their habits differ. 
 - The photo test used simulated photographs. Creased and faded paper will be harder.
 - It is a research prototype and not a medical device.
 
@@ -151,7 +169,7 @@ pip install numpy pytest
 pytest -q tests/test_package.py      # browser, Python, API and the numbers above must agree
 ```
 
-To train from scratch, install `requirements-train.txt` and run `src/fetch_12lead.py`, `src/fetch_strips.py`, `src/prep_sph.py`, `src/prep_code15.py`, `src/train.py`, `src/evaluate.py` and `src/part_b.py` in that order. Data are not in this repository.
+To train from scratch, install `requirements-train.txt` and run `src/fetch_12lead.py`, `src/fetch_strips.py`, `src/prep_sph.py`, `src/fetch_code15.py`, `src/prep_code15.py`, `src/train.py --v2`, `src/evaluate.py freeze --v2` and `src/part_b.py` in that order. Data are not in this repository.
 
 ## AI disclosure
 

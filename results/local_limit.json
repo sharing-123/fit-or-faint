@@ -1,0 +1,75 @@
+{
+ "aim": 0.88,
+ "splits": 200,
+ "post_hoc": true,
+ "sites": {
+  "code15b": {
+   "n_set": 9393,
+   "frozen": {
+    "sens": 0.9041,
+    "spec": 0.92
+   },
+   "sens": 0.8786,
+   "spec": 0.9287,
+   "sens_range": [
+    0.8388,
+    0.9085
+   ],
+   "spec_range": [
+    0.921,
+    0.936
+   ]
+  },
+  "cpsc": {
+   "n_set": 3436,
+   "frozen": {
+    "sens": 0.8049,
+    "spec": 0.9473
+   },
+   "sens": 0.8807,
+   "spec": 0.8525,
+   "sens_range": [
+    0.8634,
+    0.8977
+   ],
+   "spec_range": [
+    0.833,
+    0.8699
+   ]
+  },
+  "georgia": {
+   "n_set": 5172,
+   "frozen": {
+    "sens": 0.6458,
+    "spec": 0.9254
+   },
+   "sens": 0.8799,
+   "spec": 0.7222,
+   "sens_range": [
+    0.8509,
+    0.9032
+   ],
+   "spec_range": [
+    0.704,
+    0.7459
+   ]
+  },
+  "sph": {
+   "n_set": 12885,
+   "frozen": {
+    "sens": 0.944,
+    "spec": 0.99
+   },
+   "sens": 0.8794,
+   "spec": 0.997,
+   "sens_range": [
+    0.854,
+    0.9039
+   ],
+   "spec_range": [
+    0.9961,
+    0.9977
+   ]
+  }
+ }
+}

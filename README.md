@@ -72,6 +72,19 @@ AUROC with the number of positive ECGs in brackets.
 
 </details>
 
+### If a site sets its own limit
+
+A limit chosen in one place may not suit another. We asked what happens if each site sets its own. Half of a site's labelled ECGs set the limit, aiming to catch 88% of red flags, and the other half tested it. The figures are means over 200 random splits.
+
+| Place | Caught, frozen limit | False alarms, frozen limit | Caught, local limit | False alarms, local limit |
+|---|---|---|---|---|
+| Minas Gerais, Brazil | 90% | 8% | 88% | 7% |
+| 11 hospitals, China | 80% | 5% | 88% | 15% |
+| Georgia, USA | 65% | 7% | 88% | 28% |
+| Shandong, China | 94% | 1% | 88% | 0.3% |
+
+This analysis was done after the external results were known, so it is exploratory and the main table stays as it is. The networks and the AUROC are unchanged. Catching more in Georgia and the 11 hospitals costs more false alarms, and a site needs its own labelled ECGs to do this (half meant 5,172 in Georgia and 3,436 in the 11 hospitals). In Brazil and Shandong the frozen limit already caught more than 88%.
+
 ### The first version broke
 
 | Version 1, scored once | ECGs | AUROC, 12 leads (95% CI) |

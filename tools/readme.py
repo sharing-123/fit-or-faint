@@ -9,6 +9,7 @@ gal = '\n'.join('<tr>' + ''.join(f'<td width="50%"><img src="assets/{i}.webp" wi
 HN = dict(avb_high='High-grade AV block', avb_first='First-degree block', bbb='Bundle branch block', preexc='Pre-excitation', long_qt='Long QT', ventricular='Ventricular beats', atrial_arr='Atrial arrhythmia', paced='Paced rhythm', hypertrophy='Ventricular hypertrophy', infarct_q='Infarct or Q waves', t_inversion='T-wave inversion')
 def cell(k, h): d = X[k]['res']['12'].get(h); return f"{d['auc']:.3f} ({d['n_pos']:,})" if d and 'auc' in d else f"too few ({d['n_pos']})" if d else 'not labelled'
 tab = '\n'.join(f'| {n} | ' + ' | '.join(cell(k, h) for k in X) + ' |' for h, n in HN.items())
+loc = '\n'.join(f"| {NM[k]} | {pc(v['frozen']['sens'])} | {pc(1-v['frozen']['spec'])} | {pc(v['sens'])} | {pc(1-v['spec']) if v['spec']<.99 else format(1-v['spec'],'.1%')} |" for k, v in E['local']['sites'].items())
 main = '\n'.join(f"| {NM[k]} | {X[k]['n']:,} | {R(k)['n_pos']:,} | **{R(k)['auc']:.3f}** ({ci(R(k))}) | {R(k,'II')['auc']:.3f} | {R(k,'I')['auc']:.3f} | {pc(R(k)['sens'])} | {pc(R(k)['spec'])} |" for k in X)
 pic = lambda n, a: f'<picture>\n  <source media="(prefers-color-scheme: light)" srcset="assets/{n}-light.svg">\n  <img src="assets/{n}-dark.svg" width="100%" alt="{a}">\n</picture>'
 lo, hi = min(R(k)['auc'] for k in X), max(R(k)['auc'] for k in X)
@@ -66,6 +67,16 @@ AUROC with the number of positive ECGs in brackets.
 {tab}
 
 </details>
+
+### If a site sets its own limit
+
+A limit chosen in one place may not suit another. We asked what happens if each site sets its own. Half of a site's labelled ECGs set the limit, aiming to catch 88% of red flags, and the other half tested it. The figures are means over 200 random splits.
+
+| Place | Caught, frozen limit | False alarms, frozen limit | Caught, local limit | False alarms, local limit |
+|---|---|---|---|---|
+{loc}
+
+This analysis was done after the external results were known, so it is exploratory and the main table stays as it is. The networks and the AUROC are unchanged. Catching more in Georgia and the 11 hospitals costs more false alarms, and a site needs its own labelled ECGs to do this (half meant {E['local']['sites']['georgia']['n_set']:,} in Georgia and {E['local']['sites']['cpsc']['n_set']:,} in the 11 hospitals). In Brazil and Shandong the frozen limit already caught more than 88%.
 
 ### The first version broke
 

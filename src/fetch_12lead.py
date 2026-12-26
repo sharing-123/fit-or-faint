@@ -1,12 +1,12 @@
 """Download open 12-lead ECGs and store them as 100 Hz int16 microvolts, shape (N, 12, 1000).
-usage: python src/fetch_12lead.py ptbxl|chapman|georgia"""
+usage: python src/fetch_12lead.py ptbxl|chapman|georgia|cpsc"""
 import sys, io, re, time, os
 import numpy as np, pandas as pd, requests
 from concurrent.futures import ThreadPoolExecutor
 from scipy.signal import resample_poly
 S3 = 'https://physionet-open.s3.amazonaws.com'; PN = 'https://physionet.org/files'
 name = sys.argv[1]; out = 'data/ecg'; os.makedirs(out, exist_ok=True)
-W = {'ptbxl': 48, 'chapman': 64, 'georgia': 12}[name]
+W = {'ptbxl': 48, 'chapman': 64, 'georgia': 12, 'cpsc': 12}[name]
 s = requests.Session(); s.mount('https://', requests.adapters.HTTPAdapter(pool_maxsize=W, max_retries=4))
 
 def get(u):
@@ -55,9 +55,10 @@ elif name == 'chapman':
     recs = [(f'{S3}/{k}', 24, 500) for k in keys]
 else:
     recs = []
+    D = 'georgia' if name == 'georgia' else 'cpsc_2018'
     for g in range(1, 12):
-        t = get(f'{PN}/challenge-2021/1.0.3/training/georgia/g{g}/')
-        if t: recs += [(f'{PN}/challenge-2021/1.0.3/training/georgia/g{g}/{k}', 24, 500) for k in sorted(set(re.findall(r'href="(E\d+)\.hea"', t.decode())))]
+        t = get(f'{PN}/challenge-2021/1.0.3/training/{D}/g{g}/')
+        if t: recs += [(f'{PN}/challenge-2021/1.0.3/training/{D}/g{g}/{k}', 24, 500) for k in sorted(set(re.findall(r'href="([AE]\d+)\.hea"', t.decode())))]
 print(name, 'records', len(recs), flush=True)
 os.makedirs(f'{out}/part', exist_ok=True); t0 = time.time(); C = 1000
 with ThreadPoolExecutor(W) as ex:

@@ -5,9 +5,11 @@ from sklearn.metrics import roc_auc_score, average_precision_score, brier_score_
 from sklearn.linear_model import LogisticRegression
 from labels import load, HEADS, PRIMARY
 from model import Net
-from train import predict, dev_split, dev
+from train import predict, dev_split, dev, a as opt
+V = '2' if opt.v2 else ''; FZ = f"results/frozen{'_v2' if opt.v2 else ''}.json"; Q = '_v2' if opt.v2 else ''
 N = HEADS + ['red_flag']; MODES = ('12', 'I', 'II'); sig = lambda z: 1 / (1 + np.exp(-z))
 def nets(tag='net'):
+    tag += V
     o = []
     for f in sorted(glob.glob(f'data/runs/{tag}_s*.pt')): c = torch.load(f); n = Net(c['w']); n.load_state_dict(c['sd']); o.append(n.to(dev).eval())
     return o
@@ -38,24 +40,24 @@ def subgroups(y, z, t, m):
     return {k: dict(n=int(g.sum()), n_pos=int(y[g].sum()), auc=round(roc_auc_score(y[g], z[g]), 4), ci=boot(y[g], z[g], B=300), sens=round(float((z[g][y[g] == 1] > t).mean()), 4), spec=round(float((z[g][y[g] == 0] <= t).mean()), 4)) for k, g in G.items() if g.sum() > 100 and 9 < y[g].sum() < g.sum()}
 def reliab(y, p): b = np.clip((p * 10).astype(int), 0, 9); return [dict(p=round(float(p[b == k].mean()), 4), y=round(float(y[b == k].mean()), 4), n=int((b == k).sum())) for k in range(10) if (b == k).sum() > 20]
 def freeze():
-    X, Y, S, G = dev_split(); ns = nets(); va, te = np.where(S == 1)[0], np.where(S == 2)[0]; F = dict(th={}, cal={}, files={f: hashlib.sha256(open(f, 'rb').read()).hexdigest() for f in sorted(glob.glob('data/runs/net_s*.pt'))}, frozen_at=time.strftime('%Y-%m-%d %H:%M'), rule='red flag: 90% sensitivity on tuning data; single heads: largest Youden index')
+    X, Y, S, G = dev_split(); ns = nets(); va, te = np.where(S == 1)[0], np.where(S == 2)[0]; F = dict(th={}, cal={}, files={f: hashlib.sha256(open(f, 'rb').read()).hexdigest() for f in sorted(glob.glob(f'data/runs/net{V}_s*.pt'))}, frozen_at=time.strftime('%Y-%m-%d %H:%M'), rule=f'red flag: {95 if V else 90}% sensitivity on tuning data; single heads: largest Youden index')
     ZV = {k: logits(ns, X[va], k) for k in MODES}
     for k in MODES:
         F['th'][k], F['cal'][k] = [], []
         for j in range(12):
             y, z = Y[va, j], ZV[k][:, j]; c = np.unique(np.quantile(z, np.linspace(0, 1, 2000)))
-            F['th'][k].append(float(np.quantile(z[y == 1], .10)) if j == 11 else float(c[np.argmax([(z[y == 1] > q).mean() + (z[y == 0] <= q).mean() for q in c])]))
+            F['th'][k].append(float(np.quantile(z[y == 1], .05 if V else .10)) if j == 11 else float(c[np.argmax([(z[y == 1] > q).mean() + (z[y == 0] <= q).mean() for q in c])]))
             l = LogisticRegression(C=1e6).fit(z[:, None], y); F['cal'][k].append([float(l.coef_[0, 0]), float(l.intercept_[0])])
-    json.dump(F, open('results/frozen.json', 'w'), indent=1); r = {}
+    json.dump(F, open(FZ, 'w'), indent=1); r = {}
     for nm, g in (('ptbxl', 0), ('chapman', 1)):
         ix = te[G[te] == g]; m = pd.DataFrame(dict(patient_id=np.arange(len(ix)))); r[nm] = dict(n=len(ix), res=summary(Y[ix], {k: logits(ns, X[ix], k) for k in MODES}, F['th'], m, range(12)))
-    json.dump(r, open('results/internal.json', 'w'), indent=1); print({k: {q: v['res'][q]['red_flag'] for q in MODES} for k, v in r.items()})
+    json.dump(r, open(f'results/internal{Q}.json', 'w'), indent=1); print({k: {q: v['res'][q]['red_flag'] for q in MODES} for k, v in r.items()})
 def external(name):
-    o = f'results/external_{name}.json'; assert not os.path.exists(o), 'already scored once, see protocol rule 1'
-    F = json.load(open('results/frozen.json'))
+    o = f'results/external_{name}{Q}.json'; assert not os.path.exists(o), 'already scored once, see protocol rule 1'
+    F = json.load(open(FZ))
     for f, h in F['files'].items(): assert hashlib.sha256(open(f, 'rb').read()).hexdigest() == h, 'weights changed'
-    X, Y, m = load(name); Y = np.c_[Y, Y[:, PRIMARY].max(1)]; ns = nets(); av = {'georgia': range(12), 'sph': [j for j in range(12) if j != 7], 'code15': [1, 2, 6, 11]}[name]
-    Z = {k: logits(ns, X, k) for k in MODES}; np.savez_compressed(f'data/runs/scores_{name}.npz', Y=Y, rec=m.rec.values.astype(str), **Z)
+    X, Y, m = load(name); Y = np.c_[Y, Y[:, PRIMARY].max(1)]; ns = nets(); av = {'georgia': range(12), 'sph': [j for j in range(12) if j != 7], 'code15': [1, 2, 6, 11], 'code15b': [1, 2, 6, 11], 'cpsc': [1, 2, 5, 6, 11]}[name]
+    Z = {k: logits(ns, X, k) for k in MODES}; np.savez_compressed(f'data/runs/scores_{name}{Q}.npz', Y=Y, rec=m.rec.values.astype(str), **Z)
     a, b = F['cal']['12'][11]; p = sig(a * Z['12'][:, 11] + b); y = Y[:, 11]
     r = dict(n=len(Y), patients=int(m.patient_id.nunique()), scored_at=time.strftime('%Y-%m-%d %H:%M'), res=summary(Y, Z, F['th'], m, av), subgroups=subgroups(y, Z['12'][:, 11], F['th']['12'][11], m), brier=round(brier_score_loss(y, p), 4), reliability=reliab(y, p))
     json.dump(r, open(o, 'w'), indent=1); print(name, r['n'], {k: r['res'][k]['red_flag'] for k in MODES}); print({k: (v.get('auc'), v['n_pos']) for k, v in r['res']['12'].items()})

@@ -22,3 +22,8 @@ def pack(sds, w, meta, path):
         F = sd['fc.weight'].numpy(); n['fc'] = dict(w=put(F), b=put(sd['fc.bias'].numpy()), i=F.shape[1], o=F.shape[0]); plan.append(n)
     h = json.dumps({**meta, 'nets': plan}, separators=(',', ':')).encode(); h += b' ' * (-len(h) % 4)
     open(path, 'wb').write(struct.pack('<I', len(h)) + h + buf); print(path, round((len(h) + len(buf)) / 1e6, 2), 'MB')
+
+if __name__ == '__main__':
+    F = json.load(open('results/frozen.json'))
+    pack([torch.load(f'data/runs/net_s{s}.pt', map_location='cpu')['sd'] for s in (1, 2, 3)], 64, {'th': F['th'], 'cal': F['cal']}, 'docs/app/attack-after.bin')
+    c = torch.load('data/runs/part_b.pt', map_location='cpu'); pack(c['sd'], c['w'], {'th': c['th']}, 'docs/app/attack-during.bin')

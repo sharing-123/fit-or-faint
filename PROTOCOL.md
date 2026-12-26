@@ -49,3 +49,35 @@ The classifier learns only from contrasts inside the cardiac databases, so it ca
 2. 95% confidence intervals come from 1,000 bootstrap resamples, by patient where patients repeat.
 3. Placebo check: the same pipeline is trained on shuffled labels and must fall to an AUROC of about 0.5.
 4. Every result is reported, including the ones that disappoint.
+
+# Amendment 1
+
+Written on 27 December 2026, after version 1 was scored on the three external sets and before version 2 was trained or any new set was opened.
+
+## What version 1 showed
+
+AUROC for the red flag with 12 leads: Shandong 0.993, Georgia 0.895, Minas Gerais 0.845. These first scores stay in the report as they are.
+Looking for the cause in Minas Gerais, using scores already computed: recordings with a calm baseline scored 0.971, those with the most baseline wander 0.639.
+Version 1 was trained on tidy recordings and breaks on raw ones. A field ECG is often raw, so this has to be fixed.
+In Georgia most misses had long QT as their only red flag. Nothing is changed for that.
+
+## Version 2
+
+Same training, tuning and internal test recordings as version 1, same network, same number of networks. No external recording is used for training or tuning. Three changes:
+
+1. Every input passes through a baseline remover (smoothness-prior detrending, half-power point 0.5 Hz) before the network, in training and in use.
+2. Training adds rough conditions: offsets, large baseline wander, recorded muscle and electrode noise (MIT-BIH Noise Stress Test), wrong gain, and recordings cut to 5 to 9 seconds.
+3. The red-flag limit is set for 95% sensitivity on the tuning data instead of 90%, because a triage tool should miss less.
+
+## New external sets, opened once
+
+| Role | Data | Country |
+|---|---|---|
+| Confirmation 1 | CODE-15% part 0, one exam per patient, patients in part 17 removed | Brazil |
+| Confirmation 2 | CPSC 2018 training set (PhysioNet Challenge 2021 copy) | China, 11 hospitals |
+
+**Primary endpoint for version 2:** AUROC of the rhythm red flag with 12 leads in each of the two confirmation sets, reported separately.
+In both sets only some of the eight findings are labelled, so true but unlabelled findings count as false alarms. Results for each labelled finding are reported next to the composite.
+Version 2 is also run on Georgia, Shandong and part 17. Those are second looks and are labelled as such.
+If version 2 is not better in Confirmation 1 than version 1 on the same recordings, that is reported and version 1 stays in the app.
+Placebo networks use the version 2 pipeline, with three different label shuffles.

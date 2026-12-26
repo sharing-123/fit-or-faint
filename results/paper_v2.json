@@ -1,0 +1,15 @@
+{
+ "n": 1500,
+ "n_pos": 438,
+ "read": 0.9993333333333333,
+ "auc_digital": 0.9863,
+ "auc_photo": 0.9854,
+ "ci_photo": [
+  0.9792,
+  0.9911
+ ],
+ "sens_photo": 0.968,
+ "spec_photo": 0.9124,
+ "agree": 0.9773,
+ "data": "internal test, lead II, simulated photographs"
+}

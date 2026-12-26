@@ -2,8 +2,9 @@
 import sys, json, base64, os, numpy as np, pandas as pd; sys.path.insert(0, 'src')
 from labels import load, HEADS, PRIMARY
 J = lambda f: json.load(open(f'results/{f}.json')) if os.path.exists(f'results/{f}.json') else None
-ext = {k: J('external_' + k) for k in ('georgia', 'sph', 'code15')}; ext = {k: v for k, v in ext.items() if v}
-NAME = dict(georgia='Georgia, USA', sph='Shandong, China', code15='Minas Gerais, Brazil'); CN = ['High-grade AV block', 'First-degree block', 'Bundle branch block', 'Pre-excitation', 'Long QT', 'Ventricular beats', 'Atrial arrhythmia', 'Paced rhythm']
+ext = {k: J(f'external_{k}_v2') for k in ('code15b', 'cpsc', 'georgia', 'sph')}; v1 = {k: J('external_' + k) for k in ('sph', 'georgia', 'code15', 'code15b')}   # version 2 is what the page runs; version 1 is kept for the record
+for k in ext: ext[k]['look'] = 1 if k in ('code15b', 'cpsc') else 2
+NAME = dict(code15b='Minas Gerais, Brazil', cpsc='11 hospitals, China', georgia='Georgia, USA', sph='Shandong, China'); CN = ['High-grade AV block', 'First-degree block', 'Bundle branch block', 'Pre-excitation', 'Long QT', 'Ventricular beats', 'Atrial arrhythmia', 'Paced rhythm']
 X, Y, m = load('sph'); r = np.random.RandomState(2026); b64 = lambda a: base64.b64encode(np.clip(a, -32000, 32000).astype('<i2').tobytes()).decode()
 want = [('avb_high', 'Heart block, second or third degree', 'Blok jantung derajat dua atau tiga'), ('preexc', 'Ventricular pre-excitation', 'Pre-eksitasi ventrikel'), ('long_qt', 'Long QT interval', 'Interval QT panjang'), ('atrial_arr', 'Atrial fibrillation or flutter', 'Fibrilasi atau flutter atrium'), ('bbb', 'Bundle branch block', 'Blok cabang berkas'), ('ventricular', 'Ventricular premature beats', 'Denyut ventrikel prematur'), (None, 'Normal ECG', 'EKG normal')]
 A = []
@@ -20,10 +21,10 @@ json.dump(dict(after=A, during=D), open('docs/app/samples.json', 'w'))
 H = pd.read_csv('data/runs/seizure_hr.csv'); sc = pd.read_csv('data/runs/seizeit2_scores.csv') if os.path.exists('data/runs/seizeit2_scores.csv') else None
 al = dict(zip(sc[sc.tag == 'ictal'].j, sc[sc.tag == 'ictal'].run)) if sc is not None else {}
 T = {'f2b': 'Focal to bilateral tonic-clonic', 'hyperkinetic': 'Hyperkinetic', 'automatisms': 'With automatisms', 'tonic': 'Tonic', '_nm': 'Without motor signs'}; types = list(T.values()) + ['Other seizure']; ty = lambda t: next((i for i, k in enumerate(T) if k in t), len(T)); ok = H.dropna()
-int_ = J('internal'); part = dict(dev=J('part_b_dev'), ext=J('part_b_external')); rise = ok.peak - ok.before
+int_ = J('internal_v2'); part = dict(dev=J('part_b_dev'), ext=J('part_b_external')); rise = ok.peak - ok.before
 json.dump(dict(twelve=dict(names=['I','II','III','aVR','aVL','aVF','V1','V2','V3','V4','V5','V6'], mv=(twelve / 1000).round(3).tolist()),
-  sets=[dict(name='Germany', n=len(load('ptbxl')[1]), open=1), dict(name='China', n=len(load('chapman')[1]), open=1)] + [dict(name=dict(georgia='USA', sph='China, new', code15='Brazil')[k], n=v['n'], open=0) for k, v in ext.items()],
-  external=[dict(id=k, name=NAME[k], auc=v['res']['12']['red_flag']['auc']) for k, v in ext.items()], ext=ext, internal=int_, part_b=part, frozen=dict(at=J('frozen')['frozen_at']) if J('frozen') else None, paper=J('paper'), beat=J('brain_to_heart'), placebo=J('placebo'),
+  sets=[dict(name='Germany', n=len(load('ptbxl')[1]), open=1), dict(name='China', n=len(load('chapman')[1]), open=1)] + [dict(name=dict(georgia='USA', sph='Shandong', code15b='Brazil', cpsc='China, 11')[k], n=v['n'], open=0) for k, v in ext.items()],
+  external=[dict(id=k, name=NAME[k], auc=v['res']['12']['red_flag']['auc']) for k, v in ext.items()], ext=ext, v1={k: dict(n=v['n'], res={m: dict(red_flag=v['res'][m]['red_flag']) for m in v['res']}) for k, v in v1.items()}, again=J('external_code15_v2')['res']['12']['red_flag'], why=J('why_v1'), internal=int_, part_b=part, frozen=dict(at=J('frozen_v2')['frozen_at']), paper=J('paper_v2'), beat=J('brain_to_heart'), placebo=J('placebo_v2'),
   causes=[dict(name=CN[j], auc={k: v['res']['12'][HEADS[j]]['auc'] for k, v in ext.items() if 'auc' in v['res']['12'].get(HEADS[j], {})}) for j in range(8)], types=types,
   hr=dict(seizures=len(H), patients=int(H['sub'].nunique()), readable=len(ok), before=float(ok.before.median()), peak=float(ok.peak.median()), rise=float(rise.median()), rise10=float((rise >= 10).mean())),
   seizures=[[round(a, 1), round(b, 1), int(al.get(j, 0)), ty(t)] for j, a, b, t in zip(ok.j, ok.before, ok.peak, ok.typ)]), open('docs/evidence.json', 'w')); print('evidence', os.path.getsize('docs/evidence.json') // 1000, 'kB, samples', os.path.getsize('docs/app/samples.json') // 1000, 'kB')

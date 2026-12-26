@@ -2,6 +2,6 @@
 import json, numpy as np
 from sklearn.metrics import roc_auc_score
 from train import dev_split
-from evaluate import nets, logits, boot
-X, Y, S, G = dev_split(); te = np.where(S == 2)[0]; n = nets('placebo'); z = logits(n, X[te], '12')[:, 11]; y = Y[te, 11]
-r = dict(auc=round(roc_auc_score(y, z), 4), ci=boot(y, z), n=len(te), networks=len(n)); json.dump(r, open('results/placebo.json', 'w'), indent=1); print(r)
+from evaluate import nets, logits, boot, Q
+X, Y, S, G = dev_split(); te = np.where(S == 2)[0]; n = nets('placebo'); y = Y[te, 11]
+e = [round(roc_auc_score(y, logits([m], X[te], '12')[:, 11]), 4) for m in n]; r = dict(auc=round(float(np.mean(e)), 4), each=e, n=len(te), networks=len(n)); json.dump(r, open(f'results/placebo{Q}.json', 'w'), indent=1); print(r)

@@ -52,7 +52,7 @@ for ax, (name, leads, source) in zip(axes, real["during"]):
     ax.set_title(f"{name}  |  {'VENTRICULAR RHYTHM' if hit else 'no ventricular rhythm'}", loc="left", color=INK, fontsize=11)
 plt.tight_layout(); plt.show()""")
 md(f"{clip('verdict', 'Glass columns filled to the AUROC in each place')}\n\n## 6. The external tests\n\nEach set was scored once, with weights and limits fixed before.")
-code("""BG, PEARL = "#0c0508", "#f6ece0"; HUE = dict(georgia="#ff5a70", sph="#f0e4d6", code15="#7fd0e6"); NAME = dict(georgia="Georgia, USA", sph="Shandong, China", code15="Minas Gerais, Brazil")
+code("""BG, PEARL = "#0c0508", "#f6ece0"; HUE = dict(code15b="#7fd0e6", cpsc="#e2a27a", georgia="#ff5a70", sph="#f0e4d6"); NAME = dict(code15b="Minas Gerais, Brazil", cpsc="11 hospitals, China", georgia="Georgia, USA", sph="Shandong, China")
 plt.rcParams.update({"figure.facecolor": BG, "axes.facecolor": BG, "text.color": PEARL, "axes.labelcolor": PEARL, "xtick.color": PEARL, "ytick.color": PEARL, "axes.edgecolor": "#57343a", "font.size": 12})
 rows = [(k, m, v["res"][m]["red_flag"]) for k, v in E["ext"].items() for m in ("12", "II", "I")][::-1]
 fig, ax = plt.subplots(figsize=(12, 5))

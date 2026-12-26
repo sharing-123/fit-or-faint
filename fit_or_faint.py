@@ -82,6 +82,17 @@ def to_100hz(x, fs):
     return ((c[b] - c[a]) / (b - a)).astype(np.float32)
 
 
+@lru_cache
+def _smoother(n):
+    d = np.diff(np.eye(n), 2, axis=0)
+    return np.linalg.inv(np.eye(n) + d.T @ d / (2 * np.sin(np.pi * .5 / 100)) ** 4)
+
+
+def detrend(x):
+    """Remove baseline wander below 0.5 Hz (smoothness prior, Tarvainen 2002). x is sampled at 100 Hz."""
+    return (x - _smoother(len(x)) @ x).astype(np.float32) if len(x) > 4 else x
+
+
 def _input(ecg, fs):
     x = np.zeros((12, 1000), np.float32)
     items = ecg.items() if isinstance(ecg, dict) else zip(LEADS, np.atleast_2d(ecg))
@@ -89,7 +100,7 @@ def _input(ecg, fs):
         raise ValueError('Give all 12 leads in the usual order, or a dict such as {"II": samples}.')
     for k, v in items:
         v = to_100hz(v, fs)[:1000]
-        x[LEADS.index(k), :len(v)] = v
+        x[LEADS.index(k), :len(v)] = detrend(v)
     return x
 
 

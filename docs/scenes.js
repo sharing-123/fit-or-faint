@@ -147,10 +147,10 @@ export function verdict({ evidence: E }) {
 
 // 6. Each hidden cause by itself. Petal length is the AUROC, one colour per country.
 export function causes({ evidence: E }) {
-  const g = new THREE.Group(), C = E.causes, n = C.length; g.rotation.x = -.12; const R = a => .8 + (a - .5) / .5 * 2.0, col = { georgia: [0xd0102e], sph: [0xf0e4d6], code15: [0x7fd0e6] }, bars = [];
+  const g = new THREE.Group(), C = E.causes, n = C.length; g.rotation.x = -.12; const R = a => .8 + (a - .5) / .5 * 2.0, col = { code15b: [0x7fd0e6], cpsc: [0xe2a27a] }, bars = [];
   g.add(ball(.42, garnet()), ring(R(1), .022), ring(R(.9), .012), ring(R(.7), .007)); for (let i = 0; i < 180; i++) { const a = i / 180 * TAU, t = rod(.006, i % 5 ? .07 : .15, copper(), V(Math.cos(a) * 3.0, Math.sin(a) * 3.0)); t.rotation.z = a + Math.PI / 2; g.add(t); }
   const s = { group: g, z: 13.4, mid: 0, tags: [] };
-  C.forEach((c, i) => { const ks = Object.keys(c.auc); ks.forEach((k, j) => { const a = Math.PI / 2 - (i + .5 + (j - (ks.length - 1) / 2) * .24) / n * TAU, m = mesh(new THREE.CapsuleGeometry(.085, 1, 10, 24), k === 'sph' ? pearl() : k === 'georgia' ? garnet({ emissiveIntensity: .9 }) : phys({ color: col[k][0], roughness: .15, clearcoat: 1, emissive: 0x1f6f88, emissiveIntensity: .4 })); m.rotation.z = a - Math.PI / 2; g.add(m); bars.push({ m, a, v: c.auc[k], o: i / n }); }); const a = Math.PI / 2 - (i + .5) / n * TAU; s.tags.push({ text: c.name, at: V(Math.cos(a) * 3.75, Math.sin(a) * 3.42), show: always, cls: 'small' }); });
+  C.forEach((c, i) => { const ks = Object.keys(c.auc); ks.forEach((k, j) => { const a = Math.PI / 2 - (i + .5 + (j - (ks.length - 1) / 2) * .21) / n * TAU, m = mesh(new THREE.CapsuleGeometry(.085, 1, 10, 24), k === 'sph' ? pearl() : k === 'georgia' ? garnet({ emissiveIntensity: .9 }) : k === 'cpsc' ? copper({ emissive: 0xc98058, emissiveIntensity: .3 }) : phys({ color: col[k][0], roughness: .15, clearcoat: 1, emissive: 0x1f6f88, emissiveIntensity: .4 })); m.rotation.z = a - Math.PI / 2; g.add(m); bars.push({ m, a, v: c.auc[k], o: i / n }); }); const a = Math.PI / 2 - (i + .5) / n * TAU; s.tags.push({ text: c.name, at: V(Math.cos(a) * 3.75, Math.sin(a) * 3.42), show: always, cls: 'small' }); });
   s.update = u => { bars.forEach(b => { const t = ease(u, .04 + b.o * .4, .3 + b.o * .4) * (1 - ease(u, .96, 1)), l = Math.max(.02, R(b.v) - .6) * t + .001; b.m.scale.y = l / 1.17; b.m.position.set(Math.cos(b.a) * (.6 + l / 2), Math.sin(b.a) * (.6 + l / 2), 0); }); g.rotation.y = Math.sin(u * TAU) * .16; };
   return s;
 }

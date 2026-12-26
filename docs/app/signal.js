@@ -27,7 +27,23 @@ export function parseTable(text, fs) {
   const span = Math.max(...mx), unit = span > 60 ? .001 : 1;                         // numbers this large are microvolts
   return { leads: out.map(x => x && to100(x.map(v => v * unit), fs)), unit };
 }
-/** Fill the network input. A lead that is missing stays zero. */
-export function tensor(leads, from = 0) { const x = new Float32Array(12000); leads.forEach((l, k) => { if (l) for (let i = 0; i < 1000 && i + from < l.length; i++) x[k * 1000 + i] = l[i + from]; }); return x; }
+const LAM = 1 / (2 * Math.sin(Math.PI * .5 / 100)) ** 4, factors = {};
+/** Remove baseline wander below 0.5 Hz: the smoothest curve through the trace is subtracted (Tarvainen 2002). Solves a five-diagonal system. */
+export function detrend(x) {
+  const n = x.length; if (n < 5) return Float32Array.from(x); let f = factors[n];
+  if (!f) {
+    const d = new Float64Array(n).fill(1), e = new Float64Array(n), g = new Float64Array(n);
+    for (let i = 0; i < n - 2; i++) { d[i] += LAM; d[i + 1] += 4 * LAM; d[i + 2] += LAM; e[i] -= 2 * LAM; e[i + 1] -= 2 * LAM; g[i] += LAM; }
+    for (let i = 0; i < n; i++) { const a = e[i] / d[i], b = g[i] / d[i]; if (i + 1 < n) { d[i + 1] -= a * e[i]; e[i + 1] -= a * g[i]; } if (i + 2 < n) d[i + 2] -= b * g[i]; e[i] = a; g[i] = b; }
+    f = factors[n] = { d, e, g };
+  }
+  const y = Float64Array.from(x), { d, e, g } = f;
+  for (let i = 0; i < n; i++) y[i] -= (i > 0 ? e[i - 1] * y[i - 1] : 0) + (i > 1 ? g[i - 2] * y[i - 2] : 0);
+  for (let i = 0; i < n; i++) y[i] /= d[i];
+  for (let i = n - 1; i >= 0; i--) y[i] -= (i + 1 < n ? e[i] * y[i + 1] : 0) + (i + 2 < n ? g[i] * y[i + 2] : 0);
+  return Float32Array.from(x, (v, i) => v - y[i]);
+}
+/** Fill the network input, baseline removed. A lead that is missing stays zero. */
+export function tensor(leads, from = 0) { const x = new Float32Array(12000); leads.forEach((l, k) => { if (l) x.set(detrend(l.subarray(from, from + 1000)), k * 1000); }); return x; }
 /** Input for the during-the-attack network: one lead, baseline removed, unit scale. */
 export function stripTensor(l, from = 0) { const h = highpass(l.subarray(from, from + 1000)); let m = 0, s = 0; for (const v of h) m += v; m /= h.length; for (const v of h) s += (v - m) ** 2; s = Math.sqrt(s / h.length) + 1e-3; const x = new Float32Array(12000); for (let i = 0; i < h.length; i++) x[1000 + i] = h[i] / s * .25; return x; }

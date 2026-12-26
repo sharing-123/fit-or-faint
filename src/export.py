@@ -24,6 +24,6 @@ def pack(sds, w, meta, path):
     open(path, 'wb').write(struct.pack('<I', len(h)) + h + buf); print(path, round((len(h) + len(buf)) / 1e6, 2), 'MB')
 
 if __name__ == '__main__':
-    F = json.load(open('results/frozen.json'))
-    pack([torch.load(f'data/runs/net_s{s}.pt', map_location='cpu')['sd'] for s in (1, 2, 3)], 64, {'th': F['th'], 'cal': F['cal']}, 'docs/app/attack-after.bin')
+    F = json.load(open('results/frozen_v2.json'))
+    pack([torch.load(f'data/runs/net2_s{s}.pt', map_location='cpu')['sd'] for s in (1, 2, 3)], 64, {'th': F['th'], 'cal': F['cal']}, 'docs/app/attack-after.bin')
     c = torch.load('data/runs/part_b.pt', map_location='cpu'); pack(c['sd'], c['w'], {'th': c['th']}, 'docs/app/attack-during.bin')

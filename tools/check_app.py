@@ -1,0 +1,15 @@
+"""Use the reader like a person: file://, CSV, photo, share, open the shared link, Indonesian. python tools/check_app.py"""
+import sys, os, json, base64, numpy as np; from pathlib import Path; from playwright.sync_api import sync_playwright
+sys.path[:0] = ['.', 'src']; import fit_or_faint as ff; from paper_sim import render
+T = Path('data/tmp/ui'); T.mkdir(parents=True, exist_ok=True); name, L, _ = ff.samples()['after'][0]; ks = list(L)
+up = {k: np.interp(np.arange(0, 1000, .2), np.arange(1000), L[k]) for k in ks}; (T / 'ecg.csv').write_text(','.join(ks) + '\n' + '\n'.join(','.join(f'{up[k][i]:.4f}' for k in ks) for i in range(5000)))
+im, mm = render(L['II'], np.random.RandomState(1), 8); im.convert('RGB').save(T / 'strip.jpg', quality=88)
+SITE = os.environ.get('BASE', 'http://localhost:8797/'); say = lambda g: g.evaluate("document.querySelector('.rd-say').innerText").replace('\n', ' | ')[:230]
+with sync_playwright() as p:
+    b = p.chromium.launch(channel='chrome'); c = b.new_context(viewport=dict(width=1200, height=900), offline=True); g = c.new_page(); log = []; g.on('pageerror', lambda e: log.append(str(e)[:300])); g.on('console', lambda m: log.append(m.text[:200]) if m.type == 'error' else None)
+    g.on('dialog', lambda d: d.accept('500')); g.goto(Path('docs/app/index.html').resolve().as_uri()); g.wait_for_selector('.rd-say h3', timeout=90000); print('offline file', say(g))
+    g.set_input_files('[data-f=csv]', str(T / 'ecg.csv')); g.wait_for_timeout(4000); g.wait_for_selector('.rd-say h3', timeout=60000); print('csv        ', say(g))
+    z = g.evaluate("window.reader.then(r => [...r.state().res.z])"); m = ff._load('attack-after.bin'); w = np.mean([ff._net(n, ff._input({k: up[k] for k in ks}, 500)) for n in m['nets']], 0); print('browser vs python, CSV, max logit gap', np.abs(np.array(z) - w).max().round(5))
+    g.set_input_files('[data-f=img]', str(T / 'strip.jpg')); g.wait_for_selector('.rd-crop button', timeout=20000); g.click('.rd-crop button'); g.wait_for_timeout(4000); g.wait_for_selector('.rd-say h3', timeout=60000); print('photo      ', g.inner_text('.rd-crop .msg'), say(g)); g.screenshot(path=str(T / 'photo.jpg'), type='jpeg', full_page=True)
+    g.click('.rd-share button'); g.wait_for_timeout(1500); print('share offline', g.inner_text('.rd-share p')[:90]); g.click('[data-l=id]'); print('indonesia  ', say(g)); g.click('[data-m=during]'); g.wait_for_timeout(3000); g.wait_for_selector('.rd-say h3'); print('during     ', say(g)); print(log or 'no errors')
+    c2 = b.new_context(viewport=dict(width=1200, height=900)); g = c2.new_page(); log = []; g.on('pageerror', lambda e: log.append(str(e)[:300])); g.goto(SITE + 'app/index.html'); g.wait_for_selector('.rd-say h3', timeout=90000); a = say(g); g.click('.rd-share button'); g.wait_for_selector('.rd-share a', timeout=30000); u = g.get_attribute('.rd-share a', 'href'); g.goto('about:blank'); g.goto(SITE + 'app/index.html' + u[u.index('#'):]); g.wait_for_selector('.rd-say h3', timeout=90000); print('shared     ', say(g), '| same answer', say(g)[:40] == a[:40]); print(log or 'no errors')

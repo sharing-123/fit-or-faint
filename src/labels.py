@@ -45,7 +45,8 @@ def load(name):
         m['age'] = m.a; m['sex'] = m.s.map({0:'M', 1:'F'}); Y = np.array([scp(v) for v in m.scp_codes])
     else:
         m['patient_id'] = m.rec if 'pid' not in m else m.pid
-        Y = np.array([sph(v) for v in m.dx]) if name == 'sph' else np.array([snomed(v) for v in m.dx])
+        if name == 'code15': Y = np.zeros((len(m), 11), int); Y[:, 1], Y[:, 2], Y[:, 6] = m.avb, m.bbb, m.af
+        else: Y = np.array([sph(v) for v in m.dx]) if name == 'sph' else np.array([snomed(v) for v in m.dx])
         m['age'] = pd.to_numeric(m.age, errors='coerce'); m['sex'] = m.sex.astype(str).str[0].str.upper()
     ok = (X.astype(np.int32).std(2) > 0).sum(1) >= 10
     return X[ok], Y[ok].astype(np.float32), m[ok].reset_index(drop=True)

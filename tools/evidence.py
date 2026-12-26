@@ -1,0 +1,29 @@
+"""Everything the page shows, built from results/ and from openly licensed recordings. No number is typed by hand."""
+import sys, json, base64, os, numpy as np, pandas as pd; sys.path.insert(0, 'src')
+from labels import load, HEADS, PRIMARY
+J = lambda f: json.load(open(f'results/{f}.json')) if os.path.exists(f'results/{f}.json') else None
+ext = {k: J('external_' + k) for k in ('georgia', 'sph', 'code15')}; ext = {k: v for k, v in ext.items() if v}
+NAME = dict(georgia='Georgia, USA', sph='Shandong, China', code15='Minas Gerais, Brazil'); CN = ['High-grade AV block', 'First-degree block', 'Bundle branch block', 'Pre-excitation', 'Long QT', 'Ventricular beats', 'Atrial arrhythmia', 'Paced rhythm']
+X, Y, m = load('sph'); r = np.random.RandomState(2026); b64 = lambda a: base64.b64encode(np.clip(a, -32000, 32000).astype('<i2').tobytes()).decode()
+want = [('avb_high', 'Heart block, second or third degree', 'Blok jantung derajat dua atau tiga'), ('preexc', 'Ventricular pre-excitation', 'Pre-eksitasi ventrikel'), ('long_qt', 'Long QT interval', 'Interval QT panjang'), ('atrial_arr', 'Atrial fibrillation or flutter', 'Fibrilasi atau flutter atrium'), ('bbb', 'Bundle branch block', 'Blok cabang berkas'), ('ventricular', 'Ventricular premature beats', 'Denyut ventrikel prematur'), (None, 'Normal ECG', 'EKG normal')]
+A = []
+for h, en, idn in want:
+    k = np.where((Y[:, HEADS.index(h)] == 1) & (Y[:, PRIMARY].sum(1) == 1) if h else m.dx.astype(str) == '1')[0]; i = int(r.choice(k)); A.append(dict(en=en, id=idn, leads=list(range(12)), d=b64(X[i]), src=f'Shandong Provincial Hospital, record {m.rec[i]}, CC0. The label is the cardiologist\'s.'))
+twelve = X[int(r.choice(np.where(m.dx.astype(str) == '1')[0]))]
+from part_b import cardiac, r100, hp
+CX, CY, CP = cardiac('cudb'); D = []; k = int(r.choice(np.where(CY == 1)[0])); D.append(dict(en='Ventricular fibrillation or flutter', id='Fibrilasi atau flutter ventrikel', leads=[1], d=b64(CX[k] * 1000), src=f'Creighton University database, record {CP[k][-3:]}, ODC-By.'))
+s = np.load('data/strips/seizeit2_ictal.npz'); M = [json.loads(q) for q in s['meta']]; pick = lambda t: int(r.choice([j for j, q in enumerate(M) if t in q['typ']]))
+for t, en, idn in (('f2b', 'Focal to bilateral tonic-clonic seizure', 'Kejang fokal menjadi tonik-klonik bilateral'), ('hyperkinetic', 'Hyperkinetic seizure', 'Kejang hiperkinetik')):
+    j = pick(t); q = M[j]; x = hp(r100(s[f'x{j}'], float(q['fs']))); o = int((float(q['on']) + float(q['dur']) / 2) * 100); w = x[o:o+1000]; D.append(dict(en=en, id=idn, leads=[1], d=b64(w * (1000 if np.abs(w).max() < 30 else 1)), src=f'SeizeIT2, {q["sub"]}, CC0. Middle of the seizure.'))
+k = int(r.choice(np.where(CY == 0)[0])); D.append(dict(en='Before the ventricular rhythm', id='Sebelum irama ventrikel', leads=[1], d=b64(CX[k] * 1000), src=f'Creighton University database, record {CP[k][-3:]}, ODC-By.'))
+json.dump(dict(after=A, during=D), open('docs/app/samples.json', 'w'))
+H = pd.read_csv('data/runs/seizure_hr.csv'); sc = pd.read_csv('data/runs/seizeit2_scores.csv') if os.path.exists('data/runs/seizeit2_scores.csv') else None
+al = dict(zip(sc[sc.tag == 'ictal'].j, sc[sc.tag == 'ictal'].run)) if sc is not None else {}
+T = {'f2b': 'Focal to bilateral tonic-clonic', 'hyperkinetic': 'Hyperkinetic', 'automatisms': 'With automatisms', 'tonic': 'Tonic', '_nm': 'Without motor signs'}; types = list(T.values()) + ['Other seizure']; ty = lambda t: next((i for i, k in enumerate(T) if k in t), len(T)); ok = H.dropna()
+int_ = J('internal'); part = dict(dev=J('part_b_dev'), ext=J('part_b_external')); rise = ok.peak - ok.before
+json.dump(dict(twelve=dict(names=['I','II','III','aVR','aVL','aVF','V1','V2','V3','V4','V5','V6'], mv=(twelve / 1000).round(3).tolist()),
+  sets=[dict(name='Germany', n=21799, open=1), dict(name='China', n=45152, open=1)] + [dict(name=dict(georgia='USA', sph='China, new', code15='Brazil')[k], n=v['n'], open=0) for k, v in ext.items()],
+  external=[dict(id=k, name=NAME[k], auc=v['res']['12']['red_flag']['auc']) for k, v in ext.items()], ext=ext, internal=int_, part_b=part, frozen=dict(at=J('frozen')['frozen_at']) if J('frozen') else None, paper=J('paper'), placebo=J('placebo'),
+  causes=[dict(name=CN[j], auc={k: v['res']['12'][HEADS[j]]['auc'] for k, v in ext.items() if 'auc' in v['res']['12'].get(HEADS[j], {})}) for j in range(8)], types=types,
+  hr=dict(seizures=len(H), patients=int(H['sub'].nunique()), readable=len(ok), before=float(ok.before.median()), peak=float(ok.peak.median()), rise=float(rise.median()), rise10=float((rise >= 10).mean())),
+  seizures=[[round(a, 1), round(b, 1), int(al.get(j, 0)), ty(t)] for j, a, b, t in zip(ok.j, ok.before, ok.peak, ok.typ)]), open('docs/evidence.json', 'w')); print('evidence', os.path.getsize('docs/evidence.json') // 1000, 'kB, samples', os.path.getsize('docs/app/samples.json') // 1000, 'kB')

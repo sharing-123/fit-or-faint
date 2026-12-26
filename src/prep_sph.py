@@ -2,7 +2,7 @@
 import tarfile, io, h5py, numpy as np, pandas as pd
 from scipy.signal import resample_poly
 m = pd.read_csv('data/raw/sph/metadata.csv').set_index('ECG_ID'); X, R = [], []
-with tarfile.open('data/raw/sph/records.tar.gz', 'r|gz') as t:
+with tarfile.open('data/raw/sph/records.tar.gz', 'r|*') as t:
     for f in t:
         if not f.name.endswith('.h5'): continue
         k = f.name.split('/')[-1][:-3]

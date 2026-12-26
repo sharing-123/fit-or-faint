@@ -5,7 +5,7 @@ from labels import load, HEADS, PRIMARY
 from model import Net
 p = argparse.ArgumentParser(); A = p.add_argument
 A('--seed', type=int, default=1); A('--w', type=int, default=64); A('--ep', type=int, default=16); A('--bs', type=int, default=192); A('--shuffle', action='store_true'); A('--n', type=int, default=0)
-a = p.parse_args(); dev = 'xpu' if torch.xpu.is_available() else 'cpu'
+a = p.parse_known_args()[0]; dev = 'xpu' if torch.xpu.is_available() else 'cpu'
 torch.manual_seed(a.seed); np.random.seed(a.seed); tag = f"{'placebo' if a.shuffle else 'net'}_s{a.seed}"; os.makedirs('data/runs', exist_ok=True)
 
 def dev_split():

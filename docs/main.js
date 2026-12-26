@@ -41,7 +41,7 @@ if (renderer) {
   const rnd = i => { const x = Math.sin(i * 91.7) * 43758.5; return x - Math.floor(x); }, lamps = small() ? 60 : 170;
   for (let i = 0; i < lamps; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, color: [0xd0835a, 0xa01430, 0x3f8fa6][i % 3], transparent: true, opacity: .05 + rnd(i) * .13, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); s.position.set(-14 + rnd(i + 400) * (CH.length * GAP + 14), -1.4 + rnd(i + 900) * 8, -16 - rnd(i + 70) * 15); s.scale.setScalar(.25 + rnd(i + 5) * 1.3); scene.add(s); }
   // One trace runs the whole length of the hall, behind every scene.
-  const LN = 2600, line = new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(LN * 3), 3)), new THREE.LineBasicMaterial({ color: 0xff4a62, transparent: true, opacity: .55, fog: false })); line.frustumCulled = false; scene.add(line);
+  const LN = 2600, line = new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(LN * 3), 3)), new THREE.LineBasicMaterial({ color: 0xff4a62, transparent: true, opacity: .26, fog: false })); line.frustumCulled = false; scene.add(line);
   const wave = E.twelve.mv[1]; { const p = line.geometry.attributes.position; for (let i = 0; i < LN; i++) { const x = -20 + i / LN * (CH.length * GAP + 30), k = (i * .62) % (wave.length - 1); p.setXYZ(i, x, -1.3 + wave[k | 0] * .9, -7.5); } }
 
   const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: small() ? 2 : 4 })); composer.addPass(new RenderPass(scene, camera)); composer.addPass(new UnrealBloomPass(new THREE.Vector2(1, 1), .3, .6, .9)); composer.addPass(new OutputPass());

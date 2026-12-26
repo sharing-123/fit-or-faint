@@ -51,7 +51,7 @@ for ax, (name, leads, source) in zip(axes, real["during"]):
     ax.set_facecolor(PAPER); ax.plot(np.arange(len(v)) / 100, v, color="#c4122f" if hit else INK, lw=1.1); ax.set_yticks([]); ax.tick_params(colors=INK); [s.set_visible(False) for s in ax.spines.values()]
     ax.set_title(f"{name}  |  {'VENTRICULAR RHYTHM' if hit else 'no ventricular rhythm'}", loc="left", color=INK, fontsize=11)
 plt.tight_layout(); plt.show()""")
-md(f"{clip('verdict', 'Glass columns filled to the AUROC in each place')}\n\n## 6. The external tests\n\nEach set was scored once, with weights and limits fixed before.")
+md(f"{clip('verdict', 'Glass columns filled to the AUROC in each place')}\n\n## 6. The external tests\n\nWeights and limits were frozen first. Minas Gerais and the 11 hospitals were opened once, after that. Georgia and Shandong are a second look, because an earlier version had already been there.")
 code("""BG, PEARL = "#0c0508", "#f6ece0"; HUE = dict(code15b="#7fd0e6", cpsc="#e2a27a", georgia="#ff5a70", sph="#f0e4d6"); NAME = dict(code15b="Minas Gerais, Brazil", cpsc="11 hospitals, China", georgia="Georgia, USA", sph="Shandong, China")
 plt.rcParams.update({"figure.facecolor": BG, "axes.facecolor": BG, "text.color": PEARL, "axes.labelcolor": PEARL, "xtick.color": PEARL, "ytick.color": PEARL, "axes.edgecolor": "#57343a", "font.size": 12})
 rows = [(k, m, v["res"][m]["red_flag"]) for k, v in E["ext"].items() for m in ("12", "II", "I")][::-1]
@@ -60,9 +60,14 @@ for y, (k, m, d) in enumerate(rows):
     ax.plot(d["ci"], [y, y], color=HUE[k], lw=4 if m == "12" else 2); ax.scatter(d["auc"], y, color=HUE[k], s=150 if m == "12" else 50, zorder=3); ax.text(1.005, y, f"{d['auc']:.3f}", va="center")
 ax.set_yticks(range(len(rows)), [f"{NAME[k]}, {'12 leads' if m == '12' else 'lead ' + m}" for k, m, _ in rows]); ax.set_xlim(.7, 1); ax.set_xlabel("AUROC for any rhythm or conduction red flag"); ax.spines[["top", "right"]].set_visible(False); plt.tight_layout(); plt.show()""")
 code("""print(f"{'finding':26s}" + "".join(f"{NAME[k]:>24s}" for k in E["ext"]))
-for h in next(iter(E["ext"].values()))["res"]["12"]:
+for h in E["ext"]["georgia"]["res"]["12"]:
     cells = [E["ext"][k]["res"]["12"].get(h) for k in E["ext"]]
     print(f"{h:26s}" + "".join(f"{(format(d['auc'], '.3f') + ' (' + str(d['n_pos']) + ')') if d and 'auc' in d else 'too few' if d else 'not labelled':>24s}" for d in cells))""")
+md('### The first version broke\n\nIt had learned from tidy ECGs and failed on recordings with a drifting baseline. Version 2 fixes that, and both versions were then scored on the same new patients in Brazil.')
+code("""for k, name in dict(sph="Shandong", georgia="Georgia", code15="Minas Gerais, first group", code15b="Minas Gerais, new patients").items():
+    d = E["v1"][k]["res"]["12"]["red_flag"]; print(f"version 1  {name:28s} {d['auc']:.3f}")
+print(f"version 2  {'Minas Gerais, new patients':28s} {E['ext']['code15b']['res']['12']['red_flag']['auc']:.3f}")
+print("version 1 in Minas Gerais, by baseline drift:", [w["auc"] for w in E["why"]["brazil_by_wander"]])""")
 md('## 7. What a seizure does to the heart\n\nHeart rate around the start of real epileptic seizures, each compared with its own baseline.'); code("""B = E["beat"]; q = B["curve"]; t = np.array(q["t"]); fig, ax = plt.subplots(figsize=(12, 4.5))
 ax.fill_between(t, q["q1"], q["q3"], color="#ff5a70", alpha=.18, lw=0); ax.plot(t, q["med"], color="#ff5a70", lw=3); ax.axvline(0, color="#e2a27a", ls="--"); ax.set_ylim(-15, 60); ax.set_xlabel("seconds from seizure onset"); ax.set_ylabel("beats a minute above baseline"); ax.spines[["top", "right"]].set_visible(False)
 ax.set_title(f"{B['n']} seizures, {B['patients']} people. Peak rise {B['rise'][0]:.0f} ({B['rise'][1]:.0f} to {B['rise'][2]:.0f}), same measure before the attack {B['control_rise'][0]:.0f}", loc="left", fontsize=12); plt.tight_layout(); plt.show()""")

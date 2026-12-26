@@ -8,9 +8,9 @@ def card(c, h): return f'<rect x="1" y="1" width="1198" height="{h-2}" rx="4" fi
 def save(n, th, h, label, b): open(f'assets/{n}-{th}.svg', 'w', encoding='utf8', newline='\n').write(f'<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="{h}" viewBox="0 0 1200 {h}" role="img" aria-label="{label}">{b}</svg>\n')
 for th, c in TH.items():
     X = E['ext']; new = sum(v['n'] for v in X.values()); P = E['part_b']['ext']['seizeit2_ictal']
-    cards = [(f'{new:,}', 'ECGs kept locked', 'copper')] + [(f"{v['res']['12']['red_flag']['auc']:.3f}", f'AUROC, {NM[k]}', HUE[k]) for k, v in X.items()] + [(f"{P['sustained_alarm']*100:.1f}%", f"false alarms, {P['seizures']} seizures", 'copper')]
+    cards = [(f'{new:,}', 'ECGs it never saw in training', 'copper')] + [(f"{v['res']['12']['red_flag']['auc']:.3f}", f"AUROC, {NM[k].split(',')[0].replace('Minas Gerais', 'Brazil')}", HUE[k]) for k, v in X.items()] + [(f"{P['sustained_alarm']*100:.1f}%", f"false alarms, {P['seizures']} seizures", 'copper')]
     w = 1200 / len(cards); b = card(c, 176)
-    for i, (v, l, h) in enumerate(cards): b += t(w*(i+.5), 96, v, 60, c[h], SERIF, 'middle', 'font-weight="500"') + t(w*(i+.5), 134, l, 16, c['muted'], a='middle') + (f'<path d="M{w*i:.0f} 46V136" stroke="{c["edge"]}"/>' if i else '')
+    for i, (v, l, h) in enumerate(cards): b += t(w*(i+.5), 96, v, 60, c[h], SERIF, 'middle', 'font-weight="500"') + t(w*(i+.5), 134, l, 15, c['muted'], a='middle') + (f'<path d="M{w*i:.0f} 46V136" stroke="{c["edge"]}"/>' if i else '')
     save('stats', th, 176, ', '.join(f'{v} {l}' for v, l, _ in cards), b)
     R = [(k, m, X[k]['res'][m]['red_flag']) for k in X for m in ('12', 'II', 'I')]; H = 130 + len(R) * 40 + (len(X) - 1) * 18; x = lambda v: 400 + (v - .7) / .3 * 520; b = card(c, H)
     for v in (.7, .8, .9, 1.): b += f'<path d="M{x(v):.0f} 62V{H-58}" stroke="{c["edge"]}"/>' + t(x(v), 48, f'{v:.1f}', 15, c['muted'], a='middle')

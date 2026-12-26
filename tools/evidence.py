@@ -10,6 +10,7 @@ want = [('avb_high', 'Heart block, second or third degree', 'Blok jantung deraja
 A = []
 for h, en, idn in want:
     k = np.where((Y[:, HEADS.index(h)] == 1) & (Y[:, PRIMARY].sum(1) == 1) if h else m.dx.astype(str) == '1')[0]; i = int(r.choice(k)); A.append(dict(en=en, id=idn, leads=list(range(12)), d=b64(X[i]), src=f'Shandong Provincial Hospital, record {m.rec[i]}, CC0. The label is the cardiologist\'s.'))
+A = [A[i] for i in (3, 4, 5, 0, 2, 1, 6)]      # clearest first; the recordings themselves were drawn at random
 twelve = X[int(r.choice(np.where(m.dx.astype(str) == '1')[0]))]
 from part_b import cardiac, r100, hp
 CX, CY, CP = cardiac('cudb'); D = []; k = int(r.choice(np.where(CY == 1)[0])); D.append(dict(en='Ventricular fibrillation or flutter', id='Fibrilasi atau flutter ventrikel', leads=[1], d=b64(CX[k] * 1000), src=f'Creighton University database, record {CP[k][-3:]}, ODC-By.'))
@@ -24,7 +25,7 @@ T = {'f2b': 'Focal to bilateral tonic-clonic', 'hyperkinetic': 'Hyperkinetic', '
 int_ = J('internal_v2'); part = dict(dev=J('part_b_dev'), ext=J('part_b_external')); rise = ok.peak - ok.before
 json.dump(dict(twelve=dict(names=['I','II','III','aVR','aVL','aVF','V1','V2','V3','V4','V5','V6'], mv=(twelve / 1000).round(3).tolist()),
   sets=[dict(name='Germany', n=len(load('ptbxl')[1]), open=1), dict(name='China', n=len(load('chapman')[1]), open=1)] + [dict(name=dict(georgia='USA', sph='Shandong', code15b='Brazil', cpsc='China, 11')[k], n=v['n'], open=0) for k, v in ext.items()],
-  external=[dict(id=k, name=NAME[k], auc=v['res']['12']['red_flag']['auc']) for k, v in ext.items()], ext=ext, v1={k: dict(n=v['n'], res={m: dict(red_flag=v['res'][m]['red_flag']) for m in v['res']}) for k, v in v1.items()}, again=J('external_code15_v2')['res']['12']['red_flag'], why=J('why_v1'), internal=int_, part_b=part, frozen=dict(at=J('frozen_v2')['frozen_at']), paper=J('paper_v2'), beat=J('brain_to_heart'), placebo=J('placebo_v2'),
+  external=[dict(id=k, name=NAME[k], auc=v['res']['12']['red_flag']['auc']) for k, v in ext.items()], ext=ext, v1={k: dict(n=v['n'], res={m: dict(red_flag=v['res'][m]['red_flag']) for m in v['res']}) for k, v in v1.items()}, again=J('external_code15_v2')['res']['12']['red_flag'], why=J('why_v1'), block=(lambda b: {q: b['sph'][q] + b['georgia'][q] for q in ('n', 'named', 'alarm')})(J('heart_block')), internal=int_, part_b=part, frozen=dict(at=J('frozen_v2')['frozen_at']), paper=J('paper_v2'), beat=J('brain_to_heart'), placebo=dict(each=J('placebo')['each'] + J('placebo_v2')['each']),
   causes=[dict(name=CN[j], auc={k: v['res']['12'][HEADS[j]]['auc'] for k, v in ext.items() if 'auc' in v['res']['12'].get(HEADS[j], {})}) for j in range(8)], types=types,
   hr=dict(seizures=len(H), patients=int(H['sub'].nunique()), readable=len(ok), before=float(ok.before.median()), peak=float(ok.peak.median()), rise=float(rise.median()), rise10=float((rise >= 10).mean())),
   seizures=[[round(a, 1), round(b, 1), int(al.get(j, 0)), ty(t)] for j, a, b, t in zip(ok.j, ok.before, ok.peak, ok.typ)]), open('docs/evidence.json', 'w')); print('evidence', os.path.getsize('docs/evidence.json') // 1000, 'kB, samples', os.path.getsize('docs/app/samples.json') // 1000, 'kB')

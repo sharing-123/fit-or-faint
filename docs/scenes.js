@@ -140,7 +140,7 @@ export function verdict({ evidence: E }) {
   const g = new THREE.Group(); plinth(g, 2.75); const D = E.external, H = 4.2, y = a => FLOOR + .42 + (a - .5) / .5 * H, bars = [];
   D.forEach((d, i) => { const x = (i - (D.length - 1) / 2) * 1.9, r = .52; g.add(lathe([[r + .05, 0], [r + .07, .04], [r + .07, H], [r + .03, H + .05], [r, H], [r, .04]], glass({ thickness: .1 }), V(x, FLOOR + .42), false)); const c = mesh(new THREE.CylinderGeometry(r - .06, r - .06, 1, 72), garnet({ emissiveIntensity: .9 }), V(x, 0)), cap = flat(r - .05, .03, 0, copper({ emissive: 0xd08a5e, emissiveIntensity: .35 })); cap.position.x = x; const f = flat(r + .06, .028, FLOOR + .42); f.position.x = x; g.add(c, cap, f); bars.push({ c, cap, d, x }); });
   for (let k = 0; k <= 5; k++) { const t = rod(.008, D.length * 1.9 + .3, copper({ emissive: 0xc98058, emissiveIntensity: .2 }), V(0, y(.5 + k * .1), -.95)); t.rotation.z = Math.PI / 2; g.add(t); }
-  const s = { group: g, z: 13.6, mid: -.35, tags: [...D.flatMap((d, i) => [{ text: d.auc.toFixed(3), at: V(bars[i].x, y(d.auc) + .5, .4), show: after(.42 + i * .1), cls: 'big' }, { text: d.name, at: V(bars[i].x, FLOOR - .02, 1.4), show: always, cls: 'small' }]), ...[.5, .7, .9].map(v => ({ text: v.toFixed(1), at: V(-D.length * .95 - .35, y(v), -.95), show: always, cls: 'small dim' }))] };
+  const s = { group: g, z: 13.6, mid: -.35, tags: [...D.flatMap((d, i) => [{ text: d.auc.toFixed(3), at: V(bars[i].x, y(d.auc) + .5, .4), show: after(.42 + i * .1), cls: 'big' }, { text: d.name.split(',')[0].replace('Minas Gerais', 'Brazil'), at: V(bars[i].x, FLOOR - .75, 1.4), show: always, cls: 'small' }]), ...[.5, .7, .9].map(v => ({ text: v.toFixed(1), at: V(-D.length * .95 - .35, y(v), -.95), show: always, cls: 'small dim' }))] };
   s.update = u => bars.forEach(({ c, cap, d }, i) => { const t = ease(u, .06 + i * .1, .42 + i * .1) * (1 - ease(u, .96, 1)), v = Math.max(.02, (y(mix(.5, d.auc, t)) - y(.5))); c.scale.y = v; c.position.y = y(.5) + v / 2; cap.position.y = y(.5) + v; });
   return s;
 }
@@ -169,7 +169,7 @@ export function single({ evidence: E }) {
 export function seizures({ evidence: E }) {
   const g = new THREE.Group(), Z = E.seizures, n = Z.length, beads = many(n, new THREE.SphereGeometry(.062, 18, 14), phys({ color: 0xffffff, roughness: .18, clearcoat: 1, iridescence: .4 })), brain = brainOf(1.9, { emissiveIntensity: .5 }); g.add(brain, beads);
   const R = h => 1.35 + clamp((h - 40) / 140) * 2.0; [60, 100, 140, 180].forEach(h => { const r = ring(R(h), h === 100 ? .016 : .008); g.add(r); }); plinth(g, 1.2, -4);
-  const s = { group: g, z: 14.2, mid: -.1, pick: beads, tags: [60, 100, 140, 180].map(h => ({ text: h + '/min', at: V(Math.cos(.26) * R(h), Math.sin(.26) * R(h), .2), show: always, cls: 'small dim' })) };
+  const s = { group: g, z: 14.2, mid: -.1, pick: beads, tags: [60, 100, 140, 180].map(h => ({ text: h + '/min', at: V(0, R(h), .2), show: always, cls: 'small pill' })) };
   s.update = u => { const t = ease(u, .3, .55) * (1 - ease(u, .92, 1)), spin = u * .35; brain.rotation.y = .7 + u * TAU * .25; brain.inner.traverse(o => { if (o.isMesh) o.material.emissiveIntensity = .25 + .8 * t * Math.abs(Math.sin(u * 60)); });
     for (let i = 0; i < n; i++) { const z = Z[i], a = i / n * TAU + spin, r = R(mix(z[0], z[1], t)); beads.put(i, V(Math.cos(a) * r, Math.sin(a) * r, Math.sin(a * 3 + u * TAU) * .12), i === s.chosen ? 2 : z[2] ? 1.5 : 1, z[2] ? GARNET : PEARL.clone().lerp(COPPER, clamp((mix(z[0], z[1], t) - 70) / 70))); } beads.done(); };
   return s;

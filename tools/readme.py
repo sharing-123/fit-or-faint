@@ -4,7 +4,7 @@ E = json.load(open(sys.argv[1] if len(sys.argv) > 1 else 'docs/evidence.json'));
 NM = dict(code15b='Minas Gerais, Brazil', cpsc='11 hospitals, China', georgia='Georgia, USA', sph='Shandong, China'); N = sum(v['n'] for v in X.values()); D = sum(s['n'] for s in E['sets'] if s['open']); pc = lambda x, d=0: f'{x*100:.{d}f}%'; ci = lambda d: f"{d['ci'][0]:.3f} to {d['ci'][1]:.3f}"
 SITE, REPO, API, NB = 'https://sharing-123.github.io/fit-or-faint/', 'https://github.com/sharing-123/fit-or-faint', 'https://fit-or-faint.vercel.app', 'https://colab.research.google.com/github/sharing-123/fit-or-faint/blob/main/notebook/fit_or_faint.ipynb'
 bd = lambda t, a, b, h, c='e2a27a', x='': f'<a href="{h}"><img src="https://img.shields.io/badge/{a}-{b}-{c}?style=for-the-badge&labelColor=18090e{x}" alt="{t}"></a>'
-G = [('balance', 'The balance', 'The brain and the heart on one scale. On the live page it tips with the ECG you load.'), ('silence', 'Twelve seconds', 'When blood stops reaching the brain, the body often jerks. That is why a faint can pass for a fit.'), ('twelve', 'Twelve views', 'The one test the guideline asks for after a first suspected seizure.'), ('library', 'The locked jars', f'Each bead is 50 ECGs. The networks never learned from the red jars.'), ('verdict', 'The verdict', 'One column for each collection the AI never learned from, filled to its AUROC.'), ('causes', 'The causes', 'Eight rhythm and conduction findings, each tested by itself.'), ('single', 'One lead', 'Twelve leads fold into one, for a monitor, a watch or a strip of paper.'), ('seizures', 'Real seizures', f"{E['hr']['readable']} readable seizures around the brain, further out as the heart beats faster.")]
+G = [('balance', 'The balance', 'The brain and the heart on one scale. On the live page it tips with the ECG you load.'), ('silence', 'Twelve seconds', 'When blood stops reaching the brain, the body often jerks. That is why a faint can pass for a fit.'), ('twelve', 'Twelve views', 'The one test the guideline asks for after a first suspected seizure.'), ('library', 'The locked jars', f'Each bead is 50 ECGs. The networks never learned from the red jars.'), ('verdict', 'The verdict', 'One column for each collection the AI never learned from, filled to its AUROC.'), ('causes', 'The causes', 'Eight rhythm and conduction findings, each tested by itself.'), ('single', 'One lead', 'Twelve leads fold into one, for a monitor, a watch or a strip of paper.'), ('seizures', 'Real seizures', f"{E['hr']['readable']} seizures with a readable heart rate, around the brain, further out as the heart beats faster.")]
 gal = '\n'.join('<tr>' + ''.join(f'<td width="50%"><img src="assets/{i}.webp" width="100%" alt="{t}"><br><sub><i>{t}.</i> {w}</sub></td>' for i, t, w in G[j:j+2]) + '</tr>' for j in range(0, 8, 2))
 HN = dict(avb_high='High-grade AV block', avb_first='First-degree block', bbb='Bundle branch block', preexc='Pre-excitation', long_qt='Long QT', ventricular='Ventricular beats', atrial_arr='Atrial arrhythmia', paced='Paced rhythm', hypertrophy='Ventricular hypertrophy', infarct_q='Infarct or Q waves', t_inversion='T-wave inversion')
 def cell(k, h): d = X[k]['res']['12'].get(h); return f"{d['auc']:.3f} ({d['n_pos']:,})" if d and 'auc' in d else f"too few ({d['n_pos']})" if d else 'not labelled'
@@ -30,7 +30,7 @@ open('README.md', 'w', encoding='utf8', newline='\n').write(f'''<p align="center
 
 <p align="center"><a href="#the-question">Question</a> &nbsp;·&nbsp; <a href="#what-came-back">Results</a> &nbsp;·&nbsp; <a href="#walk-through-it">Gallery</a> &nbsp;·&nbsp; <a href="#use-it">Use it</a> &nbsp;·&nbsp; <a href="#how-it-was-done">Method</a> &nbsp;·&nbsp; <a href="#what-it-cannot-do">Limits</a> &nbsp;·&nbsp; <a href="#check-it-yourself">Check it</a></p>
 
-{pic('stats', f'{N:,} ECGs the networks never learned from, AUROC {lo:.3f} to {hi:.3f}')}
+{pic('stats', f'{N:,} ECGs the networks never learned from, AUROC {R('code15b')['auc']:.3f} and {R('cpsc')['auc']:.3f} in the two sets opened once')}
 
 <p align="center"><a href="{SITE}"><img src="assets/journey.webp" width="100%" alt="One walk through a hall, from a brain and a heart on a scale to a ring of real seizures"></a></p>
 <p align="center"><sub>One walk through all eight scenes. The beads, columns and ring are drawn from the files in <a href="results">results</a>. <a href="{SITE}">Walk it yourself</a>.</sub></p>
@@ -87,7 +87,7 @@ A second network watches one lead for ventricular tachycardia, flutter or fibril
 
 {pic('pulse', 'Heart rate around the start of real seizures')}
 
-**Two checks that could have sunk it.** Three networks trained on shuffled labels scored {', '.join(f'{v:.3f}' for v in L['each'])}, with a mean of {L['auc']:.3f}. Chance is 0.5. On {F['n']:,} held-out strips drawn on paper and photographed in simulation, lead II scored {F['auc_photo']:.3f}, against {F['auc_digital']:.3f} from the clean signal.
+**Two checks that could have sunk it.** Four networks trained on shuffled labels scored {', '.join(f'{v:.3f}' for v in L['each'])}. They scatter around 0.5, some well off it, and none comes near the {I['ptbxl']['res']['12']['red_flag']['auc']:.3f} and {I['chapman']['res']['12']['red_flag']['auc']:.3f} that true labels gave on the internal tests. On {F['n']:,} held-out strips drawn on paper and photographed in simulation, lead II scored {F['auc_photo']:.3f}, against {F['auc_digital']:.3f} from the clean signal.
 
 ## Walk through it
 
@@ -157,6 +157,9 @@ All are public and de-identified. Nobody was recruited for this work.
 
 - It finds ECG changes. It cannot say what caused a blackout, and it has not been tested in people with a first seizure. That study comes next.
 - A clear reading does not clear the heart. An arrhythmia can be gone by the time the ECG is taken.
+- It misses more in the young. Under 40 it caught {', '.join(f"{pc(X[k]['subgroups']['under 40']['sens'])} in {NM[k]}" for k in X)}.
+- It is poor at naming a high-grade heart block. The main alarm caught {E['block']['alarm']} of {E['block']['n']} such ECGs in Shandong and Georgia, but only {E['block']['named']} were given the right name.
+- In Georgia it missed {pc(1 - R('georgia')['sens'])} of red flags, mostly ECGs flagged only for long QT.
 - Brugada pattern and short QT are not covered, because open data hold too few labelled cases.
 - The labels come from the hospitals that shared the data, and their habits differ. 
 - The photo test used simulated photographs. Creased and faded paper will be harder.

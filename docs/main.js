@@ -11,6 +11,11 @@ import { chapters, after } from './text.js';
 const $ = s => document.querySelector(s), { ease } = build, params = new URLSearchParams(location.search), capture = params.has('capture');
 const E = await fetch(params.get('e') || 'evidence.json').then(r => r.json()), CH = chapters(E);
 $('#story').innerHTML = CH.map(c => `<article class="ch" id="${c.id}"><div>${c.html}</div></article>`).join(''); $('#after').innerHTML = after(E);
+$('#ask').onclick = async e => {
+  const b = e.currentTarget, o = $('#told code'); b.disabled = true; o.textContent = 'Asking.';
+  try { const S = (await fetch('app/samples.json').then(r => r.json())).after[0], v = new Int16Array(Uint8Array.from(atob(S.d), c => c.charCodeAt(0)).buffer), t0 = performance.now(), r = await fetch('https://fit-or-faint.vercel.app/api/read', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fs: 100, leads: { I: Array.from(v.subarray(0, 1000), x => x / 1000), II: Array.from(v.subarray(1000, 2000), x => x / 1000) } }) }).then(r => r.json()); o.textContent = `Sent leads I and II of "${S.en}". Answer after ${Math.round(performance.now() - t0)} ms:\n` + JSON.stringify(r, null, 1); }
+  catch { o.textContent = 'No connection. The reader above does not need one.'; } b.disabled = false;
+};
 new IntersectionObserver(([e]) => document.body.classList.toggle('below', e.isIntersecting), { rootMargin: '0px 0px -90% 0px' }).observe($('#after'));
 import('./reader.js').then(m => m.mount($('#read'), E, z => { if (window.world) window.world.tilt(z); })).catch(e => console.warn('reader', e.message));
 

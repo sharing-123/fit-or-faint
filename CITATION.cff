@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: If you use this model or code, please cite the work below.
+title: "Fit or Faint: an offline AI that finds cardiac red flags in the ECG after a first seizure or blackout"
+type: software
+authors:
+  - family-names: Rafi
+    given-names: Muhammad Allam
+    orcid: https://orcid.org/0009-0000-3771-4486
+repository-code: https://github.com/sharing-123/fit-or-faint
+url: https://sharing-123.github.io/fit-or-faint/
+license: MIT
+version: 1.0.0
+date-released: 2026-12-28
+keywords: [epilepsy, seizure, syncope, transient loss of consciousness, electrocardiography, deep learning, external validation]

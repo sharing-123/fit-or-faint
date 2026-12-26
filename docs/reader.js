@@ -1,15 +1,16 @@
 // The ECG reader. The same file runs on the page and inside the single-file offline app.
 import { unpack, run } from './app/net.js';
 import { gridSize, trace } from './app/paper.js';
+import * as link from './app/share.js';
 import { LEADS, beats, rate, parseTable, tensor, stripTensor, highpass, to100 } from './app/signal.js';
 const HEAD = ['avb_high', 'avb_first', 'bbb', 'preexc', 'long_qt', 'ventricular', 'atrial_arr', 'paced', 'hypertrophy', 'infarct_q', 't_inversion'];
 const TX = {
-  en: { after: 'After the attack', during: 'During the attack', sample: 'Choose a real recording', file: 'Open a file', photo: 'Photo of a strip', offline: 'Runs on this device. Nothing is uploaded.',
+  en: { after: 'After the attack', during: 'During the attack', sample: 'Choose a real recording', file: 'Open a file', photo: 'Photo of a strip', offline: 'Read on this device, not on a server.', share: 'Ask a colleague', shareT: 'Makes a private link to this trace. It is encrypted here, the server cannot read it, and it expires in 72 hours. Do not put a name in the file.', sharing: 'Sealing the trace', copied: 'Link copied. It expires in 72 hours.', ready: 'Your link, valid for 72 hours:', noNet: 'No connection. The reader still works, but a link needs the internet.', gone: 'This link has expired or is not complete.', from: 'Shared with you by link',
     names: ['High-grade AV block', 'First-degree block', 'Bundle branch block', 'Pre-excitation', 'Long QT', 'Ventricular beats', 'Atrial arrhythmia', 'Paced rhythm', 'Ventricular hypertrophy', 'Infarct or Q waves', 'T-wave inversion'],
     flag: 'Look at the heart.', calm: 'No rhythm red flag found.', flagT: n => `The strongest finding is <b>${n}</b>. NICE lists this kind of ECG change as a red flag after a blackout, so ask a cardiologist before calling it epilepsy.`, flagU: 'The overall red-flag score is above its limit, though no single cause stands out. A clinician should read this trace.',
     calmT: 'This does not clear the heart. An arrhythmia can hide between attacks, and Brugada pattern and short QT are not covered.', va: 'Ventricular rhythm.', vaT: 'If this is the patient in front of you, check for a pulse and start resuscitation if there is none. Do not wait for software.', noVa: 'No ventricular rhythm found.', noVaT: 'Asystole and slow rhythms are not judged by this mode. Look at the rate and at the patient.',
     rate: 'Rate', perMin: 'a minute', leads: n => n === 1 ? 'one lead' : n + ' leads', took: 'read in', hint: 'Choose a finding to see where the network looked.', short: 'Shorter than ten seconds, so the reading is less reliable.', crop: 'Drag a box around one lead, from start to end.', read: 'Read this strip', lead: 'Lead', limit: 'The line in the middle of each bar is the alarm limit.', legal: 'Research prototype, not a medical device. It has not been tested in patients with a first seizure.', nogrid: 'No printed grid was found. Enter the width of one small square in pixels.', bad: 'This file could not be read as an ECG. Use a CSV with one column per lead.', fs: 'Samples per second in this file' },
-  id: { after: 'Setelah serangan', during: 'Saat serangan', sample: 'Pilih rekaman asli', file: 'Buka berkas', photo: 'Foto kertas EKG', offline: 'Berjalan di perangkat ini. Tidak ada yang dikirim.',
+  id: { after: 'Setelah serangan', during: 'Saat serangan', sample: 'Pilih rekaman asli', file: 'Buka berkas', photo: 'Foto kertas EKG', offline: 'Dibaca di perangkat ini, bukan di server.', share: 'Tanya rekan', shareT: 'Membuat tautan pribadi ke rekaman ini. Rekaman dienkripsi di sini, server tidak bisa membacanya, dan tautan hangus dalam 72 jam. Jangan mencantumkan nama di berkas.', sharing: 'Mengunci rekaman', copied: 'Tautan disalin. Berlaku 72 jam.', ready: 'Tautan Anda, berlaku 72 jam:', noNet: 'Tidak ada koneksi. Pembaca tetap berfungsi, tetapi tautan perlu internet.', gone: 'Tautan ini sudah hangus atau tidak lengkap.', from: 'Dibagikan kepada Anda lewat tautan',
     names: ['Blok AV derajat tinggi', 'Blok AV derajat satu', 'Blok cabang berkas', 'Pre-eksitasi', 'QT panjang', 'Denyut ventrikel', 'Aritmia atrium', 'Irama pacu', 'Hipertrofi ventrikel', 'Infark atau gelombang Q', 'Inversi gelombang T'],
     flag: 'Periksa jantungnya.', calm: 'Tidak ada tanda bahaya irama.', flagT: n => `Temuan terkuat adalah <b>${n}</b>. NICE menggolongkan perubahan EKG seperti ini sebagai tanda bahaya setelah pingsan, jadi konsultasikan ke dokter jantung sebelum menyebutnya epilepsi.`, flagU: 'Skor gabungan melewati batas, tetapi tidak ada satu penyebab yang menonjol. Rekaman ini perlu dibaca dokter.',
     calmT: 'Ini tidak berarti jantungnya pasti sehat. Aritmia bisa bersembunyi di antara serangan, dan pola Brugada serta QT pendek belum tercakup.', va: 'Irama ventrikel.', vaT: 'Jika ini pasien di depan Anda, periksa nadi dan mulai resusitasi bila tidak teraba. Jangan menunggu perangkat lunak.', noVa: 'Tidak ada irama ventrikel.', noVaT: 'Asistol dan irama lambat tidak dinilai di mode ini. Lihat laju jantung dan pasiennya.',
@@ -25,7 +26,8 @@ export async function mount(root, E, onTilt = () => {}, assets) {
     t = TX[lang];
     el.innerHTML = `<div class="rd-top"><div class="rd-seg" role="group">${['after', 'during'].map(m => `<button data-m="${m}" aria-pressed="${m === mode}">${t[m]}</button>`).join('')}</div><div class="rd-seg" role="group" aria-label="Language">${['en', 'id'].map(l => `<button data-l="${l}" aria-pressed="${l === lang}">${l === 'en' ? 'English' : 'Indonesia'}</button>`).join('')}</div><span class="rd-off">${t.offline}</span></div>
     <div class="rd-in"><select aria-label="${t.sample}">${S[mode].map((s, i) => `<option value="${i}">${s[lang]}</option>`).join('')}<option value="-1" hidden></option></select><label class="file">${t.file}<input type="file" accept=".csv,.txt,.tsv" data-f="csv"></label><label class="file">${t.photo}<input type="file" accept="image/*" data-f="img"></label></div>
-    <div class="rd-crop" hidden></div><div class="rd-paper"><canvas role="img" aria-label="ECG"></canvas></div><div class="rd-out"><div class="rd-say" aria-live="polite"></div><div class="rd-bars"></div></div><div class="rd-foot">${t.legal}</div>`;
+    <div class="rd-crop" hidden></div><div class="rd-paper"><canvas role="img" aria-label="ECG"></canvas></div><div class="rd-out"><div class="rd-say" aria-live="polite"></div><div class="rd-bars"></div></div><div class="rd-share"><button class="btn line" type="button">${t.share}</button><p aria-live="polite">${t.shareT}</p></div><div class="rd-foot">${t.legal}</div>`;
+    q('.rd-share button').onclick = share;
     qa('[data-m]').forEach(b => b.onclick = () => { mode = b.dataset.m; pick = -1; shell(); sample(0); }); qa('[data-l]').forEach(b => b.onclick = () => { lang = b.dataset.l; shell(); if (cur) { q('select').value = cur.i ?? -1; paint(); } });
     q('select').onchange = e => sample(+e.target.value); q('[data-f=csv]').onchange = e => e.target.files[0] && csv(e.target.files[0]); q('[data-f=img]').onchange = e => e.target.files[0] && photo(e.target.files[0]);
   };
@@ -55,6 +57,15 @@ export async function mount(root, E, onTilt = () => {}, assets) {
       if (mode === 'after') onTilt((res.score[11] - .5) * .64); else onTilt(res.va ? .32 : -.1);
     }, 30);
   }
+  async function share() {
+    const b = q('.rd-share button'), p = q('.rd-share p'); if (!cur) return; b.disabled = true; p.textContent = t.sharing;
+    try { const u = await link.seal(cur.L, mode); let ok = false; try { await navigator.clipboard.writeText(u); ok = true; } catch {} p.innerHTML = `${ok ? t.copied : t.ready} <a href="${u}" target="_blank" rel="noopener">${u.replace('https://', '')}</a>`; }
+    catch (e) { p.textContent = e instanceof TypeError || !navigator.onLine ? t.noNet : e.message; } b.disabled = false;
+  }
+  async function shared() {
+    const m = location.hash.match(/^#s=([\w-]{12}\.[\w-]{22})$/); if (!m) return false;
+    try { const r = await link.open(m[1]); mode = r.mode; pick = -1; shell(); q('select').value = -1; load(r.L, { src: t.from }); } catch { q('.rd-share p').textContent = t.gone; sample(0); } root.scrollIntoView(); return true;
+  }
   const say = (cls, h, p) => { const s = q('.rd-say'); s.className = 'rd-say ' + cls; s.innerHTML = `<h3>${h}</h3>${p}`; };
   function paint() {
     if (!res) return; const line = `<p>${t.rate} <b>${Number.isFinite(res.rate) ? res.rate : '–'}</b> ${t.perMin}, ${t.leads(res.n)}, ${t.took} ${(res.ms / 1000).toFixed(1)} s.${res.short ? ' ' + t.short : ''}</p>${cur.src ? `<p style="color:var(--muted);font-size:14px">${cur.src.replace(/</g, '&lt;')}</p>` : ''}`;
@@ -76,6 +87,6 @@ export async function mount(root, E, onTilt = () => {}, assets) {
       if (rel) rel.forEach((v, j) => { if (v > .25) { x.fillStyle = `rgba(214,24,58,${.05 + v * .22})`; x.fillRect(px(j / rel.length * 1000), cy - rh / 2 + 2, 1000 / rel.length / 100 * 25 * mm + .6, rh - 4); } });
       x.strokeStyle = '#1b0d12'; x.lineWidth = on.length === 1 ? 1.7 : 1.15; x.lineJoin = 'round'; x.beginPath(); for (let s = 0; s < h.length; s++) x.lineTo(px(s), cy - h[s] * gain); x.stroke(); x.fillStyle = '#8d1230'; x.font = '600 13px "Instrument Sans", system-ui, sans-serif'; x.fillText(LEADS[i], cx + 2, cy - rh / 2 + 15); });
   }
-  new ResizeObserver(() => { if (cur && res) draw(); }).observe(el); shell(); sample(0);
+  new ResizeObserver(() => { if (cur && res) draw(); }).observe(el); shell(); addEventListener('hashchange', shared); shared().then(y => y || sample(0));
   return { sample, setMode: m => { mode = m; pick = -1; shell(); sample(0); }, state: () => ({ mode, res, cur }), photo };
 }

@@ -11,6 +11,7 @@ import { chapters, after } from './text.js';
 const $ = s => document.querySelector(s), { ease } = build, params = new URLSearchParams(location.search), capture = params.has('capture');
 const E = await fetch(params.get('e') || 'evidence.json').then(r => r.json()), CH = chapters(E);
 $('#story').innerHTML = CH.map(c => `<article class="ch" id="${c.id}"><div>${c.html}</div></article>`).join(''); $('#after').innerHTML = after(E);
+new IntersectionObserver(([e]) => document.body.classList.toggle('below', e.isIntersecting), { rootMargin: '0px 0px -90% 0px' }).observe($('#after'));
 import('./reader.js').then(m => m.mount($('#read'), E, z => { if (window.world) window.world.tilt(z); })).catch(e => console.warn('reader', e.message));
 
 const small = () => innerWidth <= 820, still = matchMedia('(prefers-reduced-motion: reduce)').matches;

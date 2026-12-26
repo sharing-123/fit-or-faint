@@ -1,0 +1,10 @@
+/data
+/assets
+/results
+/src
+/tests
+/tools
+/notebook
+/.git
+node_modules
+*.webp

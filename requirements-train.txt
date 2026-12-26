@@ -1,0 +1,8 @@
+numpy
+pandas
+scipy
+scikit-learn
+torch
+wfdb
+h5py
+pillow

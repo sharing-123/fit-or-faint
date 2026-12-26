@@ -1,0 +1,6 @@
+{
+  "outputDirectory": "docs",
+  "buildCommand": "",
+  "functions": { "api/read.py": { "includeFiles": "{fit_or_faint.py,docs/app/*.bin}", "maxDuration": 30 } },
+  "crons": [{ "path": "/api/sweep", "schedule": "0 3 * * *" }]
+}

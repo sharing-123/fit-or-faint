@@ -13,6 +13,17 @@ loc = '\n'.join(f"| {NM[k]} | {pc(v['frozen']['sens'])} | {pc(1-v['frozen']['spe
 main = '\n'.join(f"| {NM[k]} | {X[k]['n']:,} | {R(k)['n_pos']:,} | **{R(k)['auc']:.3f}** ({ci(R(k))}) | {R(k,'II')['auc']:.3f} | {R(k,'I')['auc']:.3f} | {pc(R(k)['sens'])} | {pc(R(k)['spec'])} |" for k in X)
 pic = lambda n, a: f'<picture>\n  <source media="(prefers-color-scheme: light)" srcset="assets/{n}-light.svg">\n  <img src="assets/{n}-dark.svg" width="100%" alt="{a}">\n</picture>'
 lo, hi = min(R(k)['auc'] for k in X), max(R(k)['auc'] for k in X)
+EN = dict(internal='SeizeIT2, patients held back', siena='Siena, Italy, adults', chb='Boston, USA, children', helsinki='Helsinki, newborns'); G = E.get('eeg'); mind = '' if not G else f'''## The brain reader
+
+A second set of {G['networks']} small networks reads two EEG channels, one by the ear and one across the head. It learned from {G['people']['train']} people with focal epilepsy. Weights and the alarm limit were frozen first, and then each set below was opened once.
+
+| Recordings | People | Seizures | AUROC (95% interval) | Seizures caught | False alarms an hour |
+|---|---|---|---|---|---|
+''' + '\n'.join(f"| {EN[k]} | {v['people']} | {v['seizures']} | **{v['auc']:.3f}** ({v['auc_ci'][0]:.3f} to {v['auc_ci'][1]:.3f}) | {pc(v['caught'])} | {v['false_per_hour']:.2f} |" for k, v in ((k, G[k]) for k in EN if k in G)) + f'''
+
+{'It passed the bar set in the plan (lower interval end of at least 0.70 in both outside hospitals), so it joins the ECG in the main verdict.' if G['trusted'] else 'It did not pass the bar set in the plan (lower interval end of at least 0.70 in both outside hospitals), so the page shows it as experimental.'} The two readings meet in a fixed table of four answers. That table is a rule and not a trained model. We found no open recording of a faint with EEG, so it has not been tested for telling a seizure from a faint. [Run both on a real recording]({SITE}#two).
+
+'''
 open('README.md', 'w', encoding='utf8', newline='\n').write(f'''<p align="center"><a href="{SITE}"><img src="assets/banner.webp" width="100%" alt="Fit or faint, a brain and a heart on a balance"></a></p>
 
 <h1 align="center">Fit or Faint</h1>
@@ -54,7 +65,7 @@ The heart can imitate a seizure, and a seizure can shake the heart. We measured 
 
 Seizures that spread to both sides of the brain raised the peak heart rate by a median of {B['type']['focal to bilateral']['rise'][0]:.0f} beats a minute. Those without motor signs raised it by {B['type']['no motor signs']['rise'][0]:.0f}. This part is exploratory, and movement can raise the heart rate too. Play the recordings on the [live page]({SITE}#brain).
 
-## From guideline to algorithm
+{mind}## From guideline to algorithm
 
 ```mermaid
 flowchart LR

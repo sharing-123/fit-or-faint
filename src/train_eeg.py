@@ -39,7 +39,7 @@ def score(net, x, step=200):
     for s in x: t = torch.from_numpy(s).unfold(1, W, step).permute(1, 0, 2); N = len(t); t = torch.cat([t, torch.zeros(-N % 512, 2, W)]); o.append(torch.cat([net(t[i:i+512].to(dev)).cpu() for i in range(0, len(t), 512)]).numpy()[:N])   # one batch size, so the GPU compiles once
     return a, np.mean(o, 0)
 if __name__ == '__main__':
-    ap = argparse.ArgumentParser(); ap.add_argument('--seed', type=int, default=1); ap.add_argument('--placebo', action='store_true'); ap.add_argument('--epochs', type=int, default=21); ap.add_argument('--steps', type=int, default=300); ap.add_argument('--w', type=int, default=48); ap.add_argument('--tag', default='eeg'); a = ap.parse_args()
+    ap = argparse.ArgumentParser(); ap.add_argument('--seed', type=int, default=1); ap.add_argument('--placebo', action='store_true'); ap.add_argument('--epochs', type=int, default=21); ap.add_argument('--steps', type=int, default=300); ap.add_argument('--w', type=int, default=48); ap.add_argument('--hard', type=float, default=0, help='share of quiet windows drawn from those the network gets most wrong'); ap.add_argument('--tag', default='eeg'); a = ap.parse_args()
     torch.manual_seed(a.seed); R = np.random.RandomState(a.seed); S = split(); have = lambda g: [p for p in S[g] if os.path.exists(f'data/eeg/{p}.npz')]
     tr, tu = have('train'), have('tune'); X, pos, neg = [], [], []
     L0 = time.time()
@@ -47,10 +47,18 @@ if __name__ == '__main__':
         for x, sz, k, _ in load(p):
             i = len(X); X.append(x); st, ov = windows(x.shape[2], sz, 100); (pos.append((p, i, st[ov >= .5])) if (ov >= .5).any() else None); neg.append((p, i, st[ov == 0]))
     by = lambda L: {p: [(i, s) for q, i, s in L if q == p and len(s)] for p in tr}; P, N = by(pos), by(neg); pp = [p for p in tr if P[p]]; print('train', len(tr), 'with seizures', len(pp), 'tune', len(tu), f'loaded in {time.time() - L0:.0f}s', flush=True)
+    H, quiet = [], {i: s for _, i, s in neg if len(s) > 60}
+    def mine():
+        """The worst 2% of quiet windows in 60 training pieces drawn at random."""
+        for i in R.choice(list(quiet), min(60, len(quiet)), replace=False): at, z = score(net, X[i], 1000); ok = np.isin(at, quiet[i]); at, z = at[ok], z[ok]; H.extend((int(i), int(t)) for t in at[np.argsort(-z)[:max(1, len(z) // 50)]])
+        del H[:-2000]
     def batch(n=128):
         out, y = [], []
         for j in range(n):
-            q = j % 2; p = (pp if q else tr)[R.randint(len(pp if q else tr))]; i, s = (P if q else N)[p][R.randint(len((P if q else N)[p]))]; t = s[R.randint(len(s))]; x = X[i]; out.append(x[R.randint(len(x)), :, t:t+W]); y.append(q)
+            q = j % 2
+            if not q and H and R.rand() < a.hard: i, t = H[R.randint(len(H))]
+            else: p = (pp if q else tr)[R.randint(len(pp if q else tr))]; i, s = (P if q else N)[p][R.randint(len((P if q else N)[p]))]; t = s[R.randint(len(s))]
+            x = X[i]; out.append(x[R.randint(len(x)), :, t:t+W]); y.append(q)
         y = np.array(y, np.float32); R.shuffle(y) if a.placebo else None; return torch.from_numpy(np.stack(out)).to(dev), torch.from_numpy(y).to(dev)
     net = Net(a.w).to(dev); op = torch.optim.AdamW(net.parameters(), 2e-3, weight_decay=.02); sc = torch.optim.lr_scheduler.OneCycleLR(op, 3e-3, a.epochs * a.steps); g = torch.Generator(device=dev); g.manual_seed(a.seed); V = [(p, load(p)) for p in tu]; best = (-1,); t0 = time.time()
     for e in range(a.epochs):
@@ -61,9 +69,10 @@ if __name__ == '__main__':
             l = F.binary_cross_entropy_with_logits(z.float(), y * .95 + .025); op.zero_grad(); l.backward(); nn.utils.clip_grad_norm_(net.parameters(), 1); op.step(); sc.step(); L += l.item()
         print(f'epoch {e + 1} loss {L / a.steps:.3f} {(time.time() - t1) / a.steps:.2f}s a step', flush=True)
         if e % 3 != 2: continue
+        if a.hard: mine(); net.eval()
         Y, Z = [], []
         for p, q in V:
-            for x, sz, k, _ in q: s, z = score(net, x); ov = windows(x.shape[2], sz, 200)[1]; m = (ov >= .5) | (ov == 0); Y.append(ov[m] >= .5); Z.append(z[m])
+            for x, sz, k, _ in q: s, z = score(net, x, 500); ov = windows(x.shape[2], sz, 500)[1]; m = (ov >= .5) | (ov == 0); Y.append(ov[m] >= .5); Z.append(z[m])
         Y, Z = np.concatenate(Y), np.concatenate(Z); r = (roc_auc_score(Y, Z), average_precision_score(Y, Z)); print(e + 1, f'loss {L / a.steps:.3f} tune AUROC {r[0]:.4f} AP {r[1]:.4f} {time.time() - t0:.0f}s', flush=True)
         if r[0] > best[0]: best = r; torch.save(dict(sd={k: v.cpu() for k, v in net.state_dict().items()}, w=a.w, tune=r, epoch=e + 1), f"data/runs/{'placebo_' if a.placebo else ''}{a.tag}_s{a.seed}.pt")
     print('best', best, 'params', sum(p.numel() for p in net.parameters()), 'DONE')

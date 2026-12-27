@@ -9,6 +9,16 @@ export function unpack(buffer) {
 }
 function conv(x, L, c) {
   const { w, b, i: I, o: O, k: K, s: S, g: G } = c, p = K >> 1, M = Math.floor((L + 2 * p - K) / S) + 1, y = new Float32Array(O * M), gi = I / G, go = O / G;
+  if (K === 1 && S === 1 && G === 1 && I % 8 === 0) {   // same sums, eight channels at a time
+    for (let o = 0; o < O; o++) {
+      const r = o * L, q = o * I; y.fill(b[o], r, r + L);
+      for (let i = 0; i < I; i += 8) {
+        const a = w[q + i], c1 = w[q + i + 1], c2 = w[q + i + 2], c3 = w[q + i + 3], c4 = w[q + i + 4], c5 = w[q + i + 5], c6 = w[q + i + 6], c7 = w[q + i + 7], p0 = i * L, p1 = p0 + L, p2 = p1 + L, p3 = p2 + L, p4 = p3 + L, p5 = p4 + L, p6 = p5 + L, p7 = p6 + L;
+        for (let t = 0; t < L; t++) y[r + t] += a * x[p0 + t] + c1 * x[p1 + t] + c2 * x[p2 + t] + c3 * x[p3 + t] + c4 * x[p4 + t] + c5 * x[p5 + t] + c6 * x[p6 + t] + c7 * x[p7 + t];
+      }
+    }
+    return [y, L];
+  }
   for (let o = 0; o < O; o++) {
     const r = o * M, g = (o / go) | 0; y.fill(b[o], r, r + M);
     for (let i = 0; i < gi; i++) {

@@ -1,0 +1,52 @@
+// The two-organ reader. Both networks run here, in the browser, on the same person and the same clock.
+import { unpack } from './app/net.js';
+import { beats, rate, to100 } from './app/signal.js';
+const FS = 100, W = 1000, STEP = 200, i16 = s => new Int16Array(Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer), sig = z => 1 / (1 + Math.exp(-z)), C = { ice: '#9fe0f2', ice2: '#5fa9bd', garnet: '#ff5a70', copper: '#e2a27a', muted: '#a98f89', soft: '#d9c6bd', line: 'rgba(226,162,122,.16)' };
+const SAY = {
+  '10': ['This looks like the brain.', 'The EEG shows a seizure pattern and the ECG alarm is quiet. That points toward an epileptic seizure. A quiet ECG does not clear the heart, so the 12-lead ECG is still needed.'],
+  '01': ['Check the heart first.', 'The ECG alarm fired and the EEG alarm did not. If this is the patient in front of you, check for a pulse.'],
+  '11': ['Check both.', 'Both alarms fired. Treat the heart as urgent, and have the EEG read too.'],
+  '00': ['Unclear.', 'Neither alarm fired. Epilepsy is not excluded, and neither is a heart cause.']
+};
+/** Background scale of one channel, the same robust spread used in training. */
+const spread = v => { const s = Float32Array.from(v, Math.abs).sort(); return Math.max(1, (s[s.length >> 1] || 0) * 1.4826); };
+/** Butterworth band 0.5 to 40 Hz at 100 Hz, run forward and back. */
+function band(x, sos) { let y = Float64Array.from(x); for (let d = 0; d < 2; d++) { for (const [b0, b1, b2, , a1, a2] of sos) { let u = 0, v = 0; for (let i = 0; i < y.length; i++) { const q = y[i], o = b0 * q + u; u = b1 * q - a1 * o + v; v = b2 * q - a2 * o; y[i] = o; } } y.reverse(); } return Float32Array.from(y); }
+const smooth = (z, k) => k === 1 ? z : z.map((_, i) => { let s = 0; for (let j = -(k >> 1); j <= k >> 1; j++) s += z[Math.max(0, Math.min(z.length - 1, i + j))]; return s / k; });
+export function alarms(z, th) { return z.map((v, i) => i > 0 && v > th && z[i - 1] > th); }
+export async function mount(root, { trusted }) {
+  const get = n => fetch('app/' + n).then(r => { if (!r.ok) throw Error(n); return r; }), [a, b, D] = await Promise.all([get('eeg.bin').then(r => r.arrayBuffer()), get('attack-during.bin').then(r => r.arrayBuffer()), get('two-organ.json').then(r => r.json())]), A = unpack(a), wk = new Worker(new URL('./duo-worker.js', import.meta.url), { type: 'module' }); wk.postMessage({ a, b });
+  root.innerHTML = `<div class="du duo"><div class="du-top"><label class="duo-pick">Recording <select>${D.items.map((q, i) => `<option value="${i}">${q.title}</option>`).join('')}<option value="-1" hidden>Your file</option></select></label><div class="duo-act"><label class="file du-play">Open EEG file<input type="file" accept=".csv,.txt,.tsv"></label><button class="du-play go">Read again</button></div></div>
+  <canvas class="duo-main" role="img" aria-label="Two EEG channels and one ECG lead, with the network's reading below them"></canvas>
+  <div class="duo-out"><div class="duo-say" aria-live="polite"></div><div class="duo-grid" role="table" aria-label="How the two readings combine"><span></span><b>EEG quiet</b><b>EEG seizure pattern</b><b>ECG quiet</b><i data-k="00">Unclear</i><i data-k="10">Points to the brain</i><b>ECG alarm</b><i data-k="01">Heart first</i><i data-k="11">Check both</i></div></div><p class="du-cap"></p></div>`;
+  const q = s => root.querySelector(s), cv = q('.duo-main'); let cur, job = 0, seen = false, pending = null;
+  const prep = d => { const e = i16(d.eeg), n = e.length / 2; return { ...d, n, e: [0, 1].map(c => Float32Array.from(e.subarray(c * n, c * n + n), v => v / 100)), h: Float32Array.from(i16(d.ecg), v => v / 1e4) }; };
+  function lines(x, w, base, lane, px, T) {
+    x.strokeStyle = C.line; x.lineWidth = 1; x.beginPath(); for (let k = 1; k <= 3; k++) { x.moveTo(0, k * lane); x.lineTo(w, k * lane); } for (let s = 10; s < T; s += 10) { x.moveTo(px(s), 0); x.lineTo(px(s), base); } x.stroke();
+    [[cur.e[0], C.ice, 'Brain', 'EEG by the ear', 9], [cur.e[1], C.ice2, 'Brain', cur.e[1] ? 'EEG across the head' : 'no second channel', 9], [cur.h, C.garnet, 'Heart', cur.h ? 'ECG' : 'no ECG in this file', 1.1]].forEach(([v, c, a, b, m], k) => { const y = (k + .55) * lane; if (v) { x.beginPath(); const bin = Math.max(1, v.length / w / 1.5); for (let i = 0; i < v.length; i += bin) { let mn = 1e9, mx = -1e9; for (let j = i | 0; j < Math.min(v.length, i + bin); j++) { mn = Math.min(mn, v[j]); mx = Math.max(mx, v[j]); } const u = px(i / FS); x.lineTo(u, y - Math.max(-1, Math.min(1, mn / m)) * lane * .38); x.lineTo(u, y - Math.max(-1, Math.min(1, mx / m)) * lane * .38); } x.strokeStyle = c; x.lineWidth = 1; x.stroke(); }
+      x.font = '600 14px "Instrument Sans", sans-serif'; x.fillStyle = c; x.fillText(a, 14, k * lane + 22); const l = x.measureText(a).width; x.font = '400 14px "Instrument Sans", sans-serif'; x.fillStyle = C.soft; x.fillText(b, 22 + l, k * lane + 22); });
+  }
+  function draw() {
+    const d = Math.min(2, devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight; if (!w) return; if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); } const x = cv.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, w, h);
+    const T = cur.n / FS, px = s => s / T * w, lane = (h - 150) / 3, base = h - 34, top = h - 140, lo = -6, hi = 6, py = z => base - (Math.max(lo, Math.min(hi, z - A.th)) - lo) / (hi - lo) * (base - top); x.font = '400 13px "Instrument Sans", sans-serif';
+    if (cur.on != null && cur.done) { x.fillStyle = 'rgba(159,224,242,.09)'; x.fillRect(px(cur.on), 0, px(cur.off) - px(cur.on), base); x.fillStyle = C.copper; x.fillText('Marked by experts as a seizure', Math.min(w - 190, px(cur.on) + 8), h - 146); }
+    const id = `${w} ${h} ${d}`; if (cur.lay?.id !== id) { const o = document.createElement('canvas'); o.width = cv.width; o.height = cv.height; o.id = id; const y = o.getContext('2d'); y.setTransform(d, 0, 0, d, 0, 0); lines(y, w, base, lane, px, T); cur.lay = o; } x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(cur.lay, 0, 0); x.restore();
+    x.setLineDash([4, 5]); x.strokeStyle = C.copper; x.beginPath(); x.moveTo(0, py(A.th)); x.lineTo(w, py(A.th)); x.stroke(); x.setLineDash([]); x.fillStyle = C.copper; x.font = '400 13px "Instrument Sans", sans-serif'; x.textAlign = 'right'; x.fillText('alarm limit', w - 12, py(A.th) - 7); x.textAlign = 'left';
+    const z = cur.zs || cur.z || []; if (z.length) { const mid = i => px((i * STEP + W / 2) / FS), al = alarms(z, A.th); al.forEach((v, i) => { if (v) { x.fillStyle = 'rgba(159,224,242,.22)'; x.fillRect(mid(i - 1), top, mid(i) - mid(i - 1) + 1, base - top); } }); x.beginPath(); z.forEach((v, i) => x.lineTo(mid(i), py(v))); x.strokeStyle = C.ice; x.lineWidth = 2.4; x.lineJoin = 'round'; x.globalAlpha = .18; x.lineWidth = 9; x.stroke(); x.globalAlpha = 1; x.lineWidth = 2.4; x.stroke(); }
+    (cur.v || []).forEach((v, i) => { x.fillStyle = v ? C.garnet : 'rgba(255,90,112,.25)'; x.fillRect(px(i * 10) + 2, base + 4, px(10) - 4, 5); }); x.fillStyle = C.muted; x.textAlign = 'center'; for (let s = 10; s < T; s += w < 620 ? 30 : 10) x.fillText(s + ' s', px(s), h - 8); x.textAlign = 'left';
+  }
+  function read() {
+    cur.z = []; cur.zs = null; cur.v = []; cur.done = false; cur.t0 = performance.now(); q('.duo-say').className = 'duo-say'; q('.duo-say').innerHTML = '<h3>Reading.</h3>'; root.querySelectorAll('[data-k]').forEach(b => b.classList.remove('on')); wk.postMessage({ job: ++job, e: cur.e, h: cur.h, n: cur.n }); draw();
+  }
+  let asked = 0; wk.onmessage = ({ data: m }) => { if (m.job !== job) return; cur.z.push(m.z); if (m.v !== null) cur.v.push(m.v); if (m.i === m.N - 1) finish(m.N); else if (!asked) asked = requestAnimationFrame(() => { asked = 0; draw(); }); };
+  function finish(N) {
+    cur.zs = smooth(cur.z, A.smooth); cur.done = true; const a = alarms(cur.zs, A.th), eeg = a.some(Boolean), ecg = cur.v.some((v, i) => v && cur.v[i + 1]), k = `${+eeg}${+ecg}`, [h, p] = SAY[k], hr = cur.h ? rate(beats([cur.h])) : NaN;
+    q('.duo-say').className = 'duo-say k' + k; q('.duo-say').innerHTML = `<h3>${trusted || ecg ? h : eeg ? 'A seizure pattern.' : h}</h3><p>${cur.h ? p : eeg ? 'The EEG alarm fired. There is no ECG in this file, so the heart has not been looked at.' : 'The EEG alarm did not fire. That does not exclude epilepsy, and there is no ECG in this file.'}</p><p class="small">${N} windows in ${((performance.now() - cur.t0) / 1000).toFixed(1)} s on this device.${hr ? ` Heart rate ${hr} a minute.` : ''}${cur.on != null ? ` The experts ${eeg ? 'also ' : ''}marked a seizure here${eeg ? '.' : ', and the network missed it.'}` : cur.sub && eeg ? ' The experts marked no seizure here. This is a false alarm.' : ''}</p>`;
+    if (cur.h) q(`[data-k="${k}"]`).classList.add('on'); draw();
+  }
+  const load = d => { cur = d; q('.du-cap').textContent = d.sub ? `SeizeIT2, ${d.sub}, CC0. This person was in the internal test, so the EEG network never learned from them. ${D.note}` : 'Read on this device. The file was not uploaded.'; draw(); if (seen) read(); else pending = 1; };
+  q('select').onchange = e => load(prep(D.items[+e.target.value])); q('.go').onclick = read;
+  q('input').onchange = async e => { const f = e.target.files[0]; if (!f) return; const fs = +(prompt('Samples a second in this file?', '256') || 0); if (!fs) return; const R = (await f.text()).split(/\r?\n/).map(l => l.split(/[,;\t]/).map(Number)).filter(r => r.length && r.every(Number.isFinite)); if (R.length < fs * 12) { q('.duo-say').innerHTML = '<h3>Too short.</h3><p>Give at least twelve seconds: column 1 is an EEG channel near the ear in microvolts, column 2 is one across the head, column 3 is an ECG in millivolts. Columns 2 and 3 are optional.</p>'; return; }
+    const col = j => R[0].length > j ? to100(Float32Array.from(R, r => r[j]), fs) : null, eg = [0, 1].map(j => { const c = col(j); if (!c) return null; const b = band(c, D.sos), s = spread(b); return b.map(v => v / s); }), h = col(2); q('select').value = -1; load({ e: eg, h, n: eg[0].length }); };
+  new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen && pending) { pending = null; read(); } }, { threshold: .2 }).observe(root); new ResizeObserver(draw).observe(root); load(prep(D.items[0])); return { read, state: () => cur, load: i => { q('select').value = i; load(prep(D.items[i])); } };
+}

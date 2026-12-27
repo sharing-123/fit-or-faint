@@ -3,6 +3,11 @@ import sys, json, base64, os, numpy as np, pandas as pd; sys.path.insert(0, 'src
 from labels import load, HEADS, PRIMARY
 J = lambda f: json.load(open(f'results/{f}.json')) if os.path.exists(f'results/{f}.json') else None
 ext = {k: J(f'external_{k}_v2') for k in ('code15b', 'cpsc', 'georgia', 'sph')}; v1 = {k: J('external_' + k) for k in ('sph', 'georgia', 'code15', 'code15b')}   # version 2 is what the page runs; version 1 is kept for the record
+def eeg():
+    """The EEG reader, only once both outside hospitals have been scored."""
+    S = {k: J('eeg_' + k) for k in ('internal', 'siena', 'chb', 'helsinki')}
+    if not (S['siena'] and S['chb']): return {}
+    from train_eeg import split; Z, Q = J('frozen_eeg'), J('eeg_placebo'); return dict(eeg=dict(**{k: v for k, v in S.items() if v}, frozen_at=Z['frozen_at'], limit=Z['limit'], networks=len(Z['files']), tune={k: Z['tune'][k] for k in ('auc', 'auc_ci', 'caught', 'false_per_hour')}, people={k: len(v) for k, v in split().items()}, trusted=all(S[k]['auc_ci'][0] >= .7 for k in ('siena', 'chb')), placebo=Q and Q['auc']))
 for k in ext: ext[k]['look'] = 1 if k in ('code15b', 'cpsc') else 2
 NAME = dict(code15b='Minas Gerais, Brazil', cpsc='11 hospitals, China', georgia='Georgia, USA', sph='Shandong, China'); CN = ['High-grade AV block', 'First-degree block', 'Bundle branch block', 'Pre-excitation', 'Long QT', 'Ventricular beats', 'Atrial arrhythmia', 'Paced rhythm']
 X, Y, m = load('sph'); r = np.random.RandomState(2026); b64 = lambda a: base64.b64encode(np.clip(a, -32000, 32000).astype('<i2').tobytes()).decode()
@@ -25,7 +30,7 @@ T = {'f2b': 'Focal to bilateral tonic-clonic', 'hyperkinetic': 'Hyperkinetic', '
 int_ = J('internal_v2'); part = dict(dev=J('part_b_dev'), ext=J('part_b_external')); rise = ok.peak - ok.before
 json.dump(dict(twelve=dict(names=['I','II','III','aVR','aVL','aVF','V1','V2','V3','V4','V5','V6'], mv=(twelve / 1000).round(3).tolist()),
   sets=[dict(name='Germany', n=len(load('ptbxl')[1]), open=1), dict(name='China', n=len(load('chapman')[1]), open=1)] + [dict(name=dict(georgia='USA', sph='Shandong', code15b='Brazil', cpsc='China, 11')[k], n=v['n'], open=0) for k, v in ext.items()],
-  external=[dict(id=k, name=NAME[k], auc=v['res']['12']['red_flag']['auc']) for k, v in ext.items()], ext=ext, v1={k: dict(n=v['n'], res={m: dict(red_flag=v['res'][m]['red_flag']) for m in v['res']}) for k, v in v1.items()}, again=J('external_code15_v2')['res']['12']['red_flag'], why=J('why_v1'), block=(lambda b: {q: b['sph'][q] + b['georgia'][q] for q in ('n', 'named', 'alarm')})(J('heart_block')), internal=int_, part_b=part, frozen=dict(at=J('frozen_v2')['frozen_at']), paper=J('paper_v2'), beat=J('brain_to_heart'), local=J('local_limit'), placebo=dict(each=J('placebo')['each'] + J('placebo_v2')['each']),
+  external=[dict(id=k, name=NAME[k], auc=v['res']['12']['red_flag']['auc']) for k, v in ext.items()], ext=ext, v1={k: dict(n=v['n'], res={m: dict(red_flag=v['res'][m]['red_flag']) for m in v['res']}) for k, v in v1.items()}, again=J('external_code15_v2')['res']['12']['red_flag'], why=J('why_v1'), block=(lambda b: {q: b['sph'][q] + b['georgia'][q] for q in ('n', 'named', 'alarm')})(J('heart_block')), internal=int_, part_b=part, frozen=dict(at=J('frozen_v2')['frozen_at']), paper=J('paper_v2'), beat=J('brain_to_heart'), local=J('local_limit'), **eeg(), placebo=dict(each=J('placebo')['each'] + J('placebo_v2')['each']),
   causes=[dict(name=CN[j], auc={k: v['res']['12'][HEADS[j]]['auc'] for k, v in ext.items() if 'auc' in v['res']['12'].get(HEADS[j], {})}) for j in range(8)], types=types,
   hr=dict(seizures=len(H), patients=int(H['sub'].nunique()), readable=len(ok), before=float(ok.before.median()), peak=float(ok.peak.median()), rise=float(rise.median()), rise10=float((rise >= 10).mean())),
   seizures=[[round(a, 1), round(b, 1), int(al.get(j, 0)), ty(t)] for j, a, b, t in zip(ok.j, ok.before, ok.peak, ok.typ)]), open('docs/evidence.json', 'w')); print('evidence', os.path.getsize('docs/evidence.json') // 1000, 'kB, samples', os.path.getsize('docs/app/samples.json') // 1000, 'kB')

@@ -1,0 +1,58 @@
+[build-system]
+requires = ["hatchling", "hatch-fancy-pypi-readme"]
+build-backend = "hatchling.build"
+
+[project]
+name = "fit-or-faint"
+version = "1.0.0"
+description = "Read an ECG for heart findings that can mimic a seizure, with small neural networks that need only numpy"
+dynamic = ["readme"]
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Muhammad Allam Rafi" }]
+keywords = ["ecg", "seizure", "epilepsy", "syncope", "neurology", "emergency medicine", "deep learning"]
+classifiers = [
+  "Intended Audience :: Healthcare Industry",
+  "Intended Audience :: Science/Research",
+  "Programming Language :: Python :: 3",
+  "Topic :: Scientific/Engineering :: Medical Science Apps.",
+]
+dependencies = ["numpy>=1.26"]
+
+[project.urls]
+Homepage = "https://sharing-123.github.io/fit-or-faint/"
+Source = "https://github.com/sharing-123/fit-or-faint"
+
+[tool.hatch.build.targets.wheel]
+only-include = ["fit_or_faint.py"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"docs/app/attack-after.bin" = "fit_or_faint_models/attack-after.bin"
+"docs/app/attack-during.bin" = "fit_or_faint_models/attack-during.bin"
+"docs/app/samples.json" = "fit_or_faint_models/samples.json"
+
+[tool.hatch.build.targets.sdist]
+only-include = ["fit_or_faint.py", "README.md", "LICENSE", "docs/app/attack-after.bin", "docs/app/attack-during.bin", "docs/app/samples.json"]
+
+[tool.hatch.metadata.hooks.fancy-pypi-readme]
+content-type = "text/markdown"
+fragments = [{ path = "README.md" }]
+
+# PyPI cannot draw Mermaid, serve large animations or resolve paths inside the repository,
+# so its page gets no diagram, still images and full addresses.
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
+pattern = '(?s)```mermaid.*?```\n\n'
+replacement = ""
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
+pattern = 'assets/([\w-]+)\.webp'
+replacement = 'assets/pypi/\1.jpg'
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
+pattern = '(src|srcset)="(assets/[^"]+)"'
+replacement = '\1="https://raw.githubusercontent.com/sharing-123/fit-or-faint/main/\2"'
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
+pattern = '(href="|\]\()(?!https?:|#|mailto:)([^")]+)'
+replacement = '\1https://github.com/sharing-123/fit-or-faint/blob/main/\2'

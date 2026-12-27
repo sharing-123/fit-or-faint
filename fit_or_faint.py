@@ -12,7 +12,9 @@ import numpy as np
 LEADS = ["I", "II", "III", "aVR", "aVL", "aVF", "V1", "V2", "V3", "V4", "V5", "V6"]
 FINDINGS = ["High-grade AV block", "First-degree block", "Bundle branch block", "Pre-excitation", "Long QT", "Ventricular beats", "Atrial arrhythmia", "Paced rhythm",
             "Ventricular hypertrophy", "Infarct or Q waves", "T-wave inversion", "Any rhythm red flag"]
-APP = Path(__file__).resolve().parent / "docs" / "app"
+__version__ = "1.0.0"
+_here = Path(__file__).resolve().parent
+APP = next(p for p in (_here / "fit_or_faint_models", _here / "docs" / "app") if (p / "attack-after.bin").exists())
 
 
 @lru_cache

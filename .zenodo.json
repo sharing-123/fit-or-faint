@@ -1,0 +1,23 @@
+{
+  "title": "Fit or Faint: an open tool that reads the heart and the brain after a first seizure or blackout",
+  "upload_type": "software",
+  "description": "Neural networks that read an ECG for findings that can mimic a seizure, an ensemble that reads two EEG channels for seizures, an attack clock based on the 2016 American Epilepsy Society guideline, and an offline web page that holds them all. Weights were frozen before each external test. Research prototype, not a medical device.",
+  "creators": [
+    {
+      "name": "Rafi, Muhammad Allam",
+      "orcid": "0009-0000-3771-4486"
+    }
+  ],
+  "license": "mit",
+  "access_right": "open",
+  "keywords": [
+    "epilepsy",
+    "seizure",
+    "syncope",
+    "electrocardiography",
+    "electroencephalography",
+    "deep learning",
+    "external validation",
+    "emergency medicine"
+  ]
+}

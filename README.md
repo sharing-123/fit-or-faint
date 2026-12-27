@@ -1,8 +1,10 @@
-<p align="center"><a href="https://sharing-123.github.io/fit-or-faint/"><img src="assets/banner.webp" width="100%" alt="Fit or faint, a brain and a heart on a balance"></a></p>
+<p align="center"><a href="https://sharing-123.github.io/fit-or-faint/"><img src="assets/film-storm.webp" width="100%" alt="A real seizure spreads through a brain while a clock runs to five minutes"></a></p>
 
 <h1 align="center">Fit or Faint</h1>
 
-<p align="center"><em>Someone falls and jerks. Was it the brain, or the heart?</em></p>
+<p align="center"><em>A seizure will not wait for a specialist.</em></p>
+
+<p align="center">One free page that runs the emergency clock, reads the heart, reads the brain and writes the referral letter.<br>It works with no internet and helps any doctor take the first steps.</p>
 
 <p align="center">
   <a href="https://sharing-123.github.io/fit-or-faint/"><img src="https://img.shields.io/badge/Live-3D_page-e2a27a?style=for-the-badge&labelColor=18090e" alt="Live 3D page"></a>
@@ -14,15 +16,41 @@
 
 <p align="center">Muhammad Allam Rafi <a href="https://orcid.org/0009-0000-3771-4486"><img src="https://img.shields.io/badge/ORCID-0009--0000--3771--4486-a6ce39?logo=orcid&logoColor=white" alt="ORCID 0009-0000-3771-4486"></a></p>
 
-<p align="center"><a href="#the-question">Question</a> &nbsp;·&nbsp; <a href="#what-came-back">Results</a> &nbsp;·&nbsp; <a href="#walk-through-it">Gallery</a> &nbsp;·&nbsp; <a href="#use-it">Use it</a> &nbsp;·&nbsp; <a href="#how-it-was-done">Method</a> &nbsp;·&nbsp; <a href="#what-it-cannot-do">Limits</a> &nbsp;·&nbsp; <a href="#check-it-yourself">Check it</a></p>
+<p align="center"><a href="#five-minutes">Emergency</a> &nbsp;·&nbsp; <a href="#where-help-is-far">Where help is far</a> &nbsp;·&nbsp; <a href="#the-question">Question</a> &nbsp;·&nbsp; <a href="#what-came-back">Results</a> &nbsp;·&nbsp; <a href="#walk-through-it">Gallery</a> &nbsp;·&nbsp; <a href="#use-it">Use it</a> &nbsp;·&nbsp; <a href="#how-it-was-done">Method</a> &nbsp;·&nbsp; <a href="#what-it-cannot-do">Limits</a> &nbsp;·&nbsp; <a href="#check-it-yourself">Check it</a></p>
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="assets/stats-light.svg">
   <img src="assets/stats-dark.svg" width="100%" alt="61,773 ECGs the networks never learned from, AUROC 0.960 and 0.941 in the two sets opened once">
 </picture>
 
-<p align="center"><a href="https://sharing-123.github.io/fit-or-faint/"><img src="assets/journey.webp" width="100%" alt="One walk through a hall, from a brain and a heart on a scale to a ring of real seizures"></a></p>
-<p align="center"><sub>One walk through all eight scenes. The beads, columns and ring are drawn from the files in <a href="results">results</a>. <a href="https://sharing-123.github.io/fit-or-faint/">Walk it yourself</a>.</sub></p>
+## Five minutes
+
+<a href="https://sharing-123.github.io/fit-or-faint/#now"><img src="assets/film-clock.webp" width="100%" alt="The attack clock reaches five minutes and shows the first drug with its dose, then the second drug at twenty minutes"></a>
+
+Most seizures stop on their own. A convulsion that reaches five minutes is an emergency, and the [2016 American Epilepsy Society guideline](https://doi.org/10.5698/1535-7597-16.1.48) calls for a drug. Press start and enter the weight. The clock shows what the guideline asks for at 0, 5, 20 and 40 minutes, works out each dose, and logs what was given. It speaks English and Indonesian. The clock follows a guideline and uses no AI. A clinician checks every dose.
+
+## Where help is far
+
+<a href="https://sharing-123.github.io/fit-or-faint/#reach"><img src="assets/film-map.webp" width="100%" alt="A world map of neurologists, then Indonesia with one dot for each neurologist, then the 62 regencies listed as underdeveloped"></a>
+
+| The need | Figure | Source |
+|---|---|---|
+| Neurologists for each person, high-income against low-income countries | up to 82 times more | [WHO, 2025](https://www.who.int/news/item/14-10-2025-11-million-lives-lost-each-year-urgent-action-needed-on-neurological-care) |
+| Active neurologists in Indonesia | about 3,065, in 31 of 38 provinces | [PERDOSNI, press report, 2026](https://analisadaily.com/berita/baca/2026/11/20/1079724/perdosni-dorong-pemerataan-penanganan-neurologi-nasional/) |
+| In Jakarta | more than 400 | same |
+| In all six Papuan provinces together | 21 to 25 | same |
+| Regencies the government listed as underdeveloped, 2020 to 2024 | 62 | [Perpres 63/2020](https://peraturan.go.id/files/ps63-2020.pdf) |
+
+These are the places it was built for. We have not deployed it there, and nobody has measured yet whether it helps their patients. [One HTML file](https://sharing-123.github.io/fit-or-faint/app/) of 29 MB holds the clock, the clinic steps and both readers, so it can travel by phone or memory card.
+
+## Watch it read
+
+<table>
+<tr><td width="50%"><a href="https://sharing-123.github.io/fit-or-faint/#read"><img src="assets/film-heart.webp" width="100%" alt="Twelve leads wrap around a heart, eight findings are weighed against the alarm limit"></a><br><sub><b>The heart.</b> Three networks weigh eight findings that can mimic a seizure.</sub></td><td width="50%"><a href="https://sharing-123.github.io/fit-or-faint/#two"><img src="assets/film-brain.webp" width="100%" alt="EEG windows are scored around a brain until the alarm limit is crossed"></a><br><sub><b>The brain.</b> Six networks and five tree models score every EEG window.</sub></td></tr>
+<tr><td colspan="2"><a href="https://sharing-123.github.io/fit-or-faint/#clinic"><img src="assets/film-letter.webp" width="100%" alt="Clinic steps: the story, the ECG result, and a referral letter that says heart first"></a><br><sub><b>The decision.</b> Nine questions, the two readings, and a referral letter ready to print. The combined path has not been tested in patients.</sub></td></tr>
+</table>
+
+Every beat, bar and score in these replays comes from the reading itself. Only the pace is slowed. [Click a sample recording](https://sharing-123.github.io/fit-or-faint/#read) and watch your own.
 
 ## The question
 
@@ -93,8 +121,6 @@ flowchart LR
 This is our reading of the published recommendations. It does not replace them. The ECG networks read the second and third steps.
 
 **The gap.** Finding seizures from wearable EEG and ECG [has been done](https://doi.org/10.3390/bioengineering10040491), and we do not claim it as new. A PubMed search on 27 December 2026 for EEG with ECG, fainting, seizures and AI together in title or abstract found no paper. The nearest tools ask questions: a machine-learning questionnaire for blackouts ([2020](https://doi.org/10.1212/CPJ.0000000000000726), [2025](https://doi.org/10.1212/CPJ.0000000000200448)) and a [phone app for epilepsy](https://doi.org/10.1016/j.seizure.2015.05.011) in India and Nepal. One search is not a systematic review.
-
-**Who it is for.** Indonesia has about 3,065 active neurologists. More than 400 are in Jakarta, and the six Papuan provinces share 21 to 25 ([PERDOSNI figures, press report, 2026](https://analisadaily.com/berita/baca/2026/11/20/1079724/perdosni-dorong-pemerataan-penanganan-neurologi-nasional/)). The map on the page also shows the 62 regencies the government listed as underdeveloped for 2020 to 2024 ([Perpres 63/2020](https://peraturan.go.id/files/ps63-2020.pdf)). We have not deployed the tool there yet.
 
 ## What came back
 
@@ -176,6 +202,9 @@ A second network watches one lead for ventricular tachycardia, flutter or fibril
 
 ## Walk through it
 
+<p align="center"><a href="https://sharing-123.github.io/fit-or-faint/"><img src="assets/journey.webp" width="100%" alt="One walk through a hall, from a brain and a heart on a scale to a ring of real seizures"></a></p>
+<p align="center"><sub>One walk through all eight scenes. The beads, columns and ring are drawn from the files in <a href="results">results</a>. <a href="https://sharing-123.github.io/fit-or-faint/">Walk it yourself</a>.</sub></p>
+
 <table>
 <tr><td width="50%"><img src="assets/balance.webp" width="100%" alt="The balance"><br><sub><i>The balance.</i> The brain and the heart on one scale. On the live page it tips with the ECG you load.</sub></td><td width="50%"><img src="assets/silence.webp" width="100%" alt="Twelve seconds"><br><sub><i>Twelve seconds.</i> When blood stops reaching the brain, the body often jerks. That is why a faint can pass for a fit.</sub></td></tr>
 <tr><td width="50%"><img src="assets/twelve.webp" width="100%" alt="Twelve views"><br><sub><i>Twelve views.</i> The one test the guideline asks for after a first suspected seizure.</sub></td><td width="50%"><img src="assets/library.webp" width="100%" alt="The locked jars"><br><sub><i>The locked jars.</i> Each bead is 50 ECGs. The networks never learned from the red jars.</sub></td></tr>
@@ -198,6 +227,10 @@ A second network watches one lead for ventricular tachycardia, flutter or fibril
 **Ask a colleague.** One button seals the trace with a key that stays in the link. The server stores only ciphertext and drops it after 72 hours. No login.
 
 **In Python**, with numpy as the only requirement:
+
+```bash
+pip install fit-or-faint
+```
 
 ```python
 import fit_or_faint as ff

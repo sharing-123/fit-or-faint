@@ -1,0 +1,136 @@
+{
+ "people": 31,
+ "windows": 392786,
+ "seizure_windows": 5651,
+ "hours": 219.6,
+ "seizures": 237,
+ "auc": 0.8859,
+ "auc_ci": [
+  0.7806,
+  0.9641
+ ],
+ "ap": 0.4229,
+ "auc_by_person": {
+  "sub-002": 0.9594,
+  "sub-003": 0.9997,
+  "sub-007": 1.0,
+  "sub-008": 0.9965,
+  "sub-018": 1.0,
+  "sub-021": 0.9981,
+  "sub-026": 0.9979,
+  "sub-027": 1.0,
+  "sub-028": 0.9971,
+  "sub-029": 0.9774,
+  "sub-030": 0.7023,
+  "sub-034": 0.9819,
+  "sub-039": 0.944,
+  "sub-048": 0.9856,
+  "sub-049": 0.9976,
+  "sub-052": 0.9174,
+  "sub-055": 0.5242,
+  "sub-057": 0.9099,
+  "sub-061": 0.7934,
+  "sub-069": 1.0,
+  "sub-070": 1.0,
+  "sub-074": 0.9819,
+  "sub-077": 0.8685,
+  "sub-078": 0.9897,
+  "sub-097": 0.9528,
+  "sub-107": 0.7327,
+  "sub-108": 0.9121,
+  "sub-117": 0.9263,
+  "sub-118": 0.887,
+  "sub-120": 0.4609,
+  "sub-121": 0.998
+ },
+ "auc_person_median": 0.9819,
+ "caught": 0.4684,
+ "caught_ci": [
+  0.3517,
+  0.6228
+ ],
+ "false_per_hour": 0.728,
+ "false_ci": [
+  0.5321,
+  0.9444
+ ],
+ "by_type": {
+  "sz_foc_a_m_hyperkinetic": [
+   10,
+   36
+  ],
+  "sz_foc_a_nm": [
+   3,
+   27
+  ],
+  "sz_foc_a_um": [
+   0,
+   4
+  ],
+  "sz_foc_f2b": [
+   10,
+   10
+  ],
+  "sz_foc_ia": [
+   2,
+   14
+  ],
+  "sz_foc_ia_m_automatisms": [
+   11,
+   11
+  ],
+  "sz_foc_ia_m_hyperkinetic": [
+   42,
+   54
+  ],
+  "sz_foc_ia_m_tonic": [
+   4,
+   7
+  ],
+  "sz_foc_ia_nm": [
+   3,
+   5
+  ],
+  "sz_foc_ia_um": [
+   0,
+   1
+  ],
+  "sz_foc_ua_m": [
+   0,
+   1
+  ],
+  "sz_foc_ua_m_hyperkinetic": [
+   1,
+   5
+  ],
+  "sz_foc_ua_m_tonic": [
+   2,
+   2
+  ],
+  "sz_foc_ua_nm": [
+   7,
+   23
+  ],
+  "sz_foc_ua_nm_behavior": [
+   3,
+   3
+  ],
+  "sz_foc_ua_um": [
+   13,
+   29
+  ],
+  "sz_uo_m_hyperkinetic": [
+   0,
+   3
+  ],
+  "sz_uo_m_myoclonic": [
+   0,
+   1
+  ],
+  "sz_uo_m_tonicMyio": [
+   0,
+   1
+  ]
+ },
+ "scored_at": "2026-12-27 16:30"
+}

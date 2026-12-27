@@ -81,3 +81,47 @@ In both sets only some of the eight findings are labelled, so true but unlabelle
 Version 2 is also run on Georgia, Shandong and part 17. Those are second looks and are labelled as such.
 If version 2 is not better in Confirmation 1 than version 1 on the same recordings, that is reported and version 1 stays in the app.
 Placebo networks use the version 2 pipeline, with three different label shuffles.
+
+# Amendment 2
+
+Written on 27 December 2026, after every ECG result was known and before any EEG signal was opened or any EEG network was trained.
+Seen so far: file headers, channel names, event lists and recording lengths. Already known from SeizeIT2: the heart-rate results in `results/brain_to_heart.json`.
+
+## Why
+
+NICE NG217 asks for a 12-lead ECG after a first suspected seizure (1.2.2) and for an EEG, if requested, ideally within 72 hours (1.2.7). It also says not to use EEG to exclude epilepsy (1.2.6).
+The ECG networks, their weights and their limits stay frozen. A separate EEG reader is added beside them.
+
+## Data
+
+| Role | Data | People |
+|---|---|---|
+| Train 60%, tune 15%, internal test 25%, split by patient | SeizeIT2, wearable EEG, focal epilepsy | 125 patients, 883 seizures |
+| External 1, opened once | Siena Scalp EEG, adults, Italy | 14 patients, 47 seizures listed |
+| External 2, opened once | CHB-MIT, children and young adults, USA | 24 cases, 141 recordings with seizures |
+| Boundary test, opened once, expected to be weak | Helsinki neonatal EEG | newborns, a group the reader is not built for |
+| Heart rate and ECG alarm only | PhysioNet szdb, Siena ECG, Helsinki ECG | 7 recordings in szdb |
+
+From each long recording, seizures with 5 minutes on both sides and randomly drawn seizure-free blocks are used, with a fixed random seed. Up to six one-hour seizure-free blocks are drawn per person in SeizeIT2, three in CHB-MIT and two in Siena, at least ten minutes from any listed seizure. Only 39 of 686 CHB-MIT recordings carry an ECG, so that set tests the EEG reader alone.
+
+## EEG reader
+
+Two channels: one behind or beside an ear, and one across the head. In scalp recordings these are T3 to T5 (or T4 to T6) and T3 to T4. Both sides are read and averaged. In 16 SeizeIT2 patients the device recorded both ears and no cross-head channel. There each ear is read alone, with the missing channel set to zero, and the network is trained with either channel dropped at random.
+Signals are filtered from 0.5 to 40 Hz, resampled to 100 Hz, and cut into ten-second windows. A window counts as seizure when at least half of it lies inside an annotated seizure.
+The alarm limit is set on the tuning patients at one false alarm an hour, then frozen. An alarm needs two windows in a row.
+
+**Primary endpoint:** AUROC for seizure against seizure-free windows, reported separately in Siena and CHB-MIT, with 95% intervals from 1,000 bootstrap resamples by patient.
+**Secondary:** the same in the internal test and in newborns, seizures caught, false alarms an hour, results by seizure type, and a placebo network trained on shuffled labels.
+
+**Rule for the page:** the EEG reader joins the main verdict only if the lower end of the 95% interval is at least 0.70 in both Siena and CHB-MIT. Otherwise it is shown as experimental, with its results.
+
+## Two organs, one answer
+
+The verdict is a fixed table, not a trained model. Seizure pattern and quiet ECG: points toward an epileptic seizure. Quiet EEG and ECG red flag: check the heart first. Both: check both. Neither: unclear, epilepsy is not excluded.
+No open dataset found here holds EEG during fainting. The table is therefore not tested for telling a seizure from a faint, and no such claim will be made.
+
+## Brain to heart
+
+One directed question: does peak heart rate rise more in seizures that spread to both sides of the brain than in other focal seizures? This was seen in SeizeIT2, so Siena is the check. The number of such seizures there is small, and the interval will be reported whatever it shows.
+Exploratory: the delay from annotated EEG onset to a sustained rise of 10 beats a minute.
+The frozen bedside ECG mode is run once on the ECG of seizures in Siena, szdb and Helsinki to count false alarms.

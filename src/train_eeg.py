@@ -39,7 +39,7 @@ def score(net, x, step=200):
     for s in x: t = torch.from_numpy(s).unfold(1, W, step).permute(1, 0, 2); N = len(t); t = torch.cat([t, torch.zeros(-N % 512, 2, W)]); o.append(torch.cat([net(t[i:i+512].to(dev)).cpu() for i in range(0, len(t), 512)]).numpy()[:N])   # one batch size, so the GPU compiles once
     return a, np.mean(o, 0)
 if __name__ == '__main__':
-    ap = argparse.ArgumentParser(); ap.add_argument('--seed', type=int, default=1); ap.add_argument('--placebo', action='store_true'); ap.add_argument('--epochs', type=int, default=21); ap.add_argument('--steps', type=int, default=300); ap.add_argument('--w', type=int, default=48); ap.add_argument('--hard', type=float, default=0, help='share of quiet windows drawn from those the network gets most wrong'); ap.add_argument('--tag', default='eeg'); a = ap.parse_args()
+    ap = argparse.ArgumentParser(); ap.add_argument('--seed', type=int, default=1); ap.add_argument('--placebo', action='store_true', help='labels shuffled in every batch; the last checkpoint is kept, because choosing the best one would use the true labels'); ap.add_argument('--epochs', type=int, default=21); ap.add_argument('--steps', type=int, default=300); ap.add_argument('--w', type=int, default=48); ap.add_argument('--hard', type=float, default=0, help='share of quiet windows drawn from those the network gets most wrong'); ap.add_argument('--tag', default='eeg'); a = ap.parse_args()
     torch.manual_seed(a.seed); R = np.random.RandomState(a.seed); S = split(); have = lambda g: [p for p in S[g] if os.path.exists(f'data/eeg/{p}.npz')]
     tr, tu = have('train'), have('tune'); X, pos, neg = [], [], []
     L0 = time.time()
@@ -74,5 +74,5 @@ if __name__ == '__main__':
         for p, q in V:
             for x, sz, k, _ in q: s, z = score(net, x, 500); ov = windows(x.shape[2], sz, 500)[1]; m = (ov >= .5) | (ov == 0); Y.append(ov[m] >= .5); Z.append(z[m])
         Y, Z = np.concatenate(Y), np.concatenate(Z); r = (roc_auc_score(Y, Z), average_precision_score(Y, Z)); print(e + 1, f'loss {L / a.steps:.3f} tune AUROC {r[0]:.4f} AP {r[1]:.4f} {time.time() - t0:.0f}s', flush=True)
-        if r[0] > best[0]: best = r; torch.save(dict(sd={k: v.cpu() for k, v in net.state_dict().items()}, w=a.w, tune=r, epoch=e + 1), f"data/runs/{'placebo_' if a.placebo else ''}{a.tag}_s{a.seed}.pt")
+        if a.placebo or r[0] > best[0]: best = r; torch.save(dict(sd={k: v.cpu() for k, v in net.state_dict().items()}, w=a.w, tune=r, epoch=e + 1), f"data/runs/{'placebo_' if a.placebo else ''}{a.tag}_s{a.seed}.pt")
     print('best', best, 'params', sum(p.numel() for p in net.parameters()), 'DONE')

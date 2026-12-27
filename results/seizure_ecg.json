@@ -1,0 +1,141 @@
+{
+ "siena": {
+  "ictal": {
+   "seizures": 44,
+   "people": 14,
+   "windows": 489,
+   "windows_alarm": 10,
+   "any_alarm": 3,
+   "sustained": 0
+  },
+  "before": {
+   "seizures": 44,
+   "people": 14,
+   "windows": 1012,
+   "windows_alarm": 0,
+   "any_alarm": 0,
+   "sustained": 0
+  },
+  "heart": {
+   "seizures": 31,
+   "people": 14,
+   "rise": [
+    46.811,
+    22.7,
+    62.449
+   ],
+   "rise10": [
+    0.903,
+    0.7,
+    1.0
+   ],
+   "delay": {
+    "seizures": 27,
+    "median": 10.0
+   },
+   "by_type": {
+    "FBTC": {
+     "n": 1,
+     "people": 1,
+     "median": 62.2
+    },
+    "IAS": {
+     "n": 26,
+     "people": 12,
+     "median": 47.3
+    },
+    "WIAS": {
+     "n": 4,
+     "people": 1,
+     "median": 2.9
+    }
+   }
+  }
+ },
+ "szdb": {
+  "ictal": {
+   "seizures": 10,
+   "people": 7,
+   "windows": 150,
+   "windows_alarm": 0,
+   "any_alarm": 0,
+   "sustained": 0
+  },
+  "before": {
+   "seizures": 10,
+   "people": 7,
+   "windows": 230,
+   "windows_alarm": 0,
+   "any_alarm": 0,
+   "sustained": 0
+  },
+  "heart": {
+   "seizures": 10,
+   "people": 7,
+   "rise": [
+    50.605,
+    22.727,
+    54.489
+   ],
+   "rise10": [
+    0.9,
+    0.727,
+    1.0
+   ],
+   "delay": {
+    "seizures": 9,
+    "median": 5.0
+   },
+   "by_type": {
+    "partial, listed by szdb": {
+     "n": 10,
+     "people": 7,
+     "median": 50.6
+    }
+   }
+  }
+ },
+ "helsinki": {
+  "ictal": {
+   "seizures": 114,
+   "people": 20,
+   "windows": 2465,
+   "windows_alarm": 71,
+   "any_alarm": 5,
+   "sustained": 2
+  },
+  "before": {
+   "seizures": 111,
+   "people": 20,
+   "windows": 2539,
+   "windows_alarm": 35,
+   "any_alarm": 3,
+   "sustained": 3
+  },
+  "heart": {
+   "seizures": 101,
+   "people": 17,
+   "rise": [
+    3.846,
+    0.0,
+    6.362
+   ],
+   "rise10": [
+    0.267,
+    0.141,
+    0.388
+   ],
+   "delay": {
+    "seizures": 30,
+    "median": 20.0
+   },
+   "by_type": {
+    "newborn": {
+     "n": 101,
+     "people": 17,
+     "median": 3.8
+    }
+   }
+  }
+ }
+}

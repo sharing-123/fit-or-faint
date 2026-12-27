@@ -50,6 +50,7 @@ open('README.md', 'w', encoding='utf8', newline='\n').write(f'''<p align="center
   {bd('Open the notebook in Colab', 'Open_in', 'Colab', NB, x='&logo=googlecolab&logoColor=e2a27a')}
   {bd('Offline app', 'Offline_app', 'one_file', SITE + 'app/', 'ff5a70')}
   {bd('Open API', 'API', 'no_login', API + '/api/read', '7fd0e6')}
+  {bd('OSF registration, made after the results were known', 'OSF', 'retrospective', 'https://doi.org/10.17605/OSF.IO/79AT8', 'efe3d3')}
   <a href="{REPO}/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/sharing-123/fit-or-faint/ci.yml?style=for-the-badge&label=Numbers_checked&labelColor=18090e&color=e2a27a" alt="Tests"></a>
 </p>
 
@@ -238,7 +239,7 @@ flowchart LR
     G --> I[SeizeIT2<br>real seizures]
 ```
 
-Ten seconds, 100 samples a second, twelve leads. Leads were hidden at random during training, so the networks also work with one. The browser runs them in plain JavaScript written for this project, and the tests hold it to the same answers as Python. [PROTOCOL.md](PROTOCOL.md) was committed before training. It is a dated file in git, and nobody outside witnessed it.
+Ten seconds, 100 samples a second, twelve leads. Leads were hidden at random during training, so the networks also work with one. The browser runs them in plain JavaScript written for this project, and the tests hold it to the same answers as Python. [PROTOCOL.md](PROTOCOL.md) was committed before training. It is a dated file in git, and nobody outside witnessed it. The [OSF registration](https://doi.org/10.17605/OSF.IO/79AT8) was made afterwards, with every result known, so it is a public record and not a preregistration.
 
 **Changes from the plan.** We planned to score three parts of CODE-15% together. Downloads failed at first, so version 1 met part 17 alone and version 2 met part 0. Part 9 was not used. The photo test and the heart-rate analysis were added later.
 

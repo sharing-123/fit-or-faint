@@ -11,4 +11,8 @@ url: https://sharing-123.github.io/fit-or-faint/
 license: MIT
 version: 1.0.0
 date-released: 2026-12-27
+identifiers:
+  - type: doi
+    value: 10.17605/OSF.IO/79AT8
+    description: Retrospective registration on OSF, made after the results were known
 keywords: [epilepsy, seizure, syncope, transient loss of consciousness, electrocardiography, deep learning, external validation]

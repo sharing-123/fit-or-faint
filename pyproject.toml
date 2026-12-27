@@ -23,8 +23,10 @@ dependencies = ["numpy>=1.26"]
 [project.urls]
 Homepage = "https://sharing-123.github.io/fit-or-faint/"
 Source = "https://github.com/sharing-123/fit-or-faint"
+Registration = "https://doi.org/10.17605/OSF.IO/79AT8"
 
 [tool.hatch.build.targets.wheel]
+core-metadata-version = "2.4"
 only-include = ["fit_or_faint.py"]
 
 [tool.hatch.build.targets.wheel.force-include]
@@ -33,6 +35,7 @@ only-include = ["fit_or_faint.py"]
 "docs/app/samples.json" = "fit_or_faint_models/samples.json"
 
 [tool.hatch.build.targets.sdist]
+core-metadata-version = "2.4"
 only-include = ["fit_or_faint.py", "README.md", "LICENSE", "docs/app/attack-after.bin", "docs/app/attack-during.bin", "docs/app/samples.json"]
 
 [tool.hatch.metadata.hooks.fancy-pypi-readme]

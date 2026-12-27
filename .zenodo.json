@@ -19,5 +19,12 @@
     "deep learning",
     "external validation",
     "emergency medicine"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "10.17605/OSF.IO/79AT8",
+      "relation": "isSupplementedBy",
+      "resource_type": "other"
+    }
   ]
 }

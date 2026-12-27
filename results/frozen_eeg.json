@@ -1,0 +1,129 @@
+{
+ "files": {
+  "data/runs/eeg_s1.pt": "e6c5613cf10f67f47910dc501f5487d13a61d1b208fba296cf9b6a7c45ba3036",
+  "data/runs/eeg_s2.pt": "429d1c714c149b61b5640f30382f2c695bb0b3a3385f2f93e5a5248fbfda993c",
+  "data/runs/eeg_s3.pt": "bda5895dcbe98d2aba339a8c7640a3d78e45d24e32651e4256677c4db2658c66",
+  "data/runs/eeghard_s1.pt": "38ca923a6c2885505be14f48d5b1f0cecd966bdc8897f3441eb1e6bc516b1441",
+  "data/runs/eeghard_s2.pt": "8f4688d3c7214f801a21883adf2e534f84c1649b8a6886d8e5d8897f5f1a4a2f",
+  "data/runs/eeghard_s3.pt": "a7c4b9acfb82fb0e6af3fd5d431b87db541fccb073719608210f6806c06f349a",
+  "data/runs/trees.txt": "251428850cfcc3801a83786afc8909b8500dc9a7641cadc1e56957953d9778cc",
+  "data/runs/trees_h4.txt": "9b822f086d8d650239e5524183354466a721a983f3e7143c70c164669a9ec5df",
+  "data/runs/trees_h5.txt": "de3ca241bc541194f4455a7d3246269bf1b4df5ec0f4afc1e7ace452e2c4e5a2",
+  "data/runs/trees_s2.txt": "643aa00c62890d43e83794ca6d430ac21477c8a4e53f05163fb225f9eae8a843",
+  "data/runs/trees_s3.txt": "01f2d1fef122266c6aedf61c7b47abded916e8fac31fc67f884ac7097177894b",
+  "data/runs/trees.json": "3a2254c439358ec2d16530de9501e8a722d114d6cea9034eedec60e36f1afcc8",
+  "data/runs/trees_h4.json": "37c1af95bcba639a311015e05e3398e7043437fcf9ca1600c0062e5628b2eed3",
+  "data/runs/trees_h5.json": "d9cdd8a481b24d07f24bf2f3e39599b5f8f41dd943f7c4b9fcabf94bd37f072c",
+  "data/runs/trees_s2.json": "b06ea72bec65ee424588258b32bd6526f21db57bb655c224a6d498a4042c1e07",
+  "data/runs/trees_s3.json": "b1ca2f7fbfffbd12f447edea50aad41b0b5b276897b9b9e5db203854cf8d3210"
+ },
+ "tree_weight": 0.5,
+ "smooth": 21,
+ "center": 0.0,
+ "limit": 0.46209751033146695,
+ "rule": "one false alarm an hour on tuning patients, two windows in a row",
+ "tune": {
+  "people": 19,
+  "windows": 218808,
+  "seizure_windows": 3144,
+  "hours": 122.1,
+  "seizures": 75,
+  "auc": 0.9138,
+  "auc_ci": [
+   0.8689,
+   0.9562
+  ],
+  "ap": 0.4885,
+  "auc_by_person": {
+   "sub-004": 0.9969,
+   "sub-010": 0.9762,
+   "sub-025": 0.9581,
+   "sub-032": 0.995,
+   "sub-036": 0.3882,
+   "sub-037": 0.9688,
+   "sub-038": 0.9981,
+   "sub-041": 0.9036,
+   "sub-050": 0.9952,
+   "sub-056": 0.9364,
+   "sub-065": 0.9244,
+   "sub-071": 0.9916,
+   "sub-080": 0.9934,
+   "sub-086": 0.9083,
+   "sub-094": 0.7016,
+   "sub-096": 0.9998,
+   "sub-104": 0.9697,
+   "sub-111": 0.9364,
+   "sub-119": 0.9026
+  },
+  "auc_person_median": 0.9688,
+  "caught": 0.7467,
+  "caught_ci": [
+   0.5872,
+   0.8877
+  ],
+  "false_per_hour": 1.0,
+  "false_ci": [
+   0.6929,
+   1.35
+  ],
+  "by_type": {
+   "sz_foc_a_m_automatisms": [
+    1,
+    1
+   ],
+   "sz_foc_a_m_hyperkinetic": [
+    0,
+    2
+   ],
+   "sz_foc_a_nm": [
+    4,
+    6
+   ],
+   "sz_foc_a_nm_behavior": [
+    2,
+    2
+   ],
+   "sz_foc_f2b": [
+    4,
+    4
+   ],
+   "sz_foc_ia": [
+    3,
+    5
+   ],
+   "sz_foc_ia_m_automatisms": [
+    10,
+    12
+   ],
+   "sz_foc_ia_m_clonic": [
+    1,
+    1
+   ],
+   "sz_foc_ia_m_hyperkinetic": [
+    15,
+    18
+   ],
+   "sz_foc_ia_m_tonic": [
+    2,
+    2
+   ],
+   "sz_foc_ia_nm": [
+    9,
+    14
+   ],
+   "sz_foc_ua_m_automatisms": [
+    2,
+    2
+   ],
+   "sz_foc_ua_nm_behavior": [
+    0,
+    2
+   ],
+   "sz_foc_ua_um": [
+    3,
+    4
+   ]
+  }
+ },
+ "frozen_at": "2026-12-27 12:24"
+}

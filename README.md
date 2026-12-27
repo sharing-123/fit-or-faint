@@ -302,9 +302,9 @@ pytest -q tests/test_package.py      # browser, Python, API and the numbers abov
 
 To train from scratch, install `requirements-train.txt` and run `src/fetch_12lead.py`, `src/fetch_strips.py`, `src/prep_sph.py`, `src/fetch_code15.py`, `src/prep_code15.py`, `src/train.py --v2`, `src/evaluate.py freeze --v2` and `src/part_b.py` in that order. Data are not in this repository.
 
-## AI disclosure
+## Credits
 
-Claude (Anthropic) was used to write code, draft text and search the literature, under the direction of the author. The networks were trained from scratch on the data above and contain no language model. The 3D organs come from the [HuBMAP Human Reference Atlas](https://humanatlas.io/) (CC BY 4.0) and were simplified for the web. The page uses three.js (MIT) and the Cormorant and Instrument Sans fonts (OFL).
+The networks were trained from scratch on the data above. The 3D organs come from the [HuBMAP Human Reference Atlas](https://humanatlas.io/) (CC BY 4.0) and were simplified for the web. The page uses three.js (MIT) and the Cormorant and Instrument Sans fonts (OFL).
 
 ## Cite
 

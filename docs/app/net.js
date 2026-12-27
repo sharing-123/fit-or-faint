@@ -32,14 +32,14 @@ function pool(x, C, L, s) {
 }
 /** x: Float32Array(12 * 1000), millivolt at 100 Hz, absent leads are zeros. Returns { z: logits, map: per-head relevance over time }. */
 function forward(net, x) {
-  const T = x.length / 12, z = new Float32Array(24 * T);
-  for (let l = 0; l < 12; l++) { let a = 0; for (let t = 0; t < T; t++) { const v = Math.max(-5, Math.min(5, x[l * T + t])); z[l * T + t] = v; a = Math.max(a, Math.abs(v)); } if (a > 0) z.fill(1, (12 + l) * T, (13 + l) * T); }
+  const N = net.stem.i / 2, T = x.length / N, z = new Float32Array(2 * N * T);   // 12 ECG leads, or 2 EEG channels
+  for (let l = 0; l < N; l++) { let a = 0; for (let t = 0; t < T; t++) { const v = Math.max(-5, Math.min(5, x[l * T + t])); z[l * T + t] = v; a = Math.max(a, Math.abs(v)); } if (a > 0) z.fill(1, (N + l) * T, (N + 1 + l) * T); }
   let [h, L] = conv(z, T, net.stem); relu(h);
   for (const b of net.blocks) {
     let [y, M] = conv(h, L, b.c1); relu(y); [y, M] = conv(y, M, b.c2); relu(y); [y, M] = conv(y, M, b.c3);
     const e = dense(relu(dense(mean(y, b.c3.o, M), b.se[0])), b.se[1]);
     for (let c = 0; c < b.c3.o; c++) { const g = 1 / (1 + Math.exp(-e[c])); for (let t = 0; t < M; t++) y[c * M + t] *= g; }
-    let s = h, N = L; if (b.sk) { if (b.pool > 1) [s, N] = pool(h, b.sk.i, L, b.pool); [s] = conv(s, N, b.sk); }
+    let s = h, R = L; if (b.sk) { if (b.pool > 1) [s, R] = pool(h, b.sk.i, L, b.pool); [s] = conv(s, R, b.sk); }
     for (let i = 0; i < y.length; i++) y[i] += s[i];
     h = relu(y); L = M;
   }

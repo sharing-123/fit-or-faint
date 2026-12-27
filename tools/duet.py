@@ -23,6 +23,6 @@ for name, key, title in F:
         t = np.arange(-A, Z + 1, 2); h = [rate(x[on + int((k - 5) * 100):on + int((k + 5) * 100)]) for k in t]
         if np.isfinite(h).mean() < .9: continue
         h = pd.Series(h).interpolate(limit_direction='both').rolling(3, center=True, min_periods=1).median()
-        O.append(dict(id=key.strip('_'), title=title, sub=m['sub'], dur=float(r.dur), base=round(float(r.base)), peak=round(float(r.peak)), rise=round(float(r.rise)), t=t.tolist(), hr=h.round(1).tolist(), eeg=b64(e, 10), ecg=b64(w / max(np.quantile(np.abs(w), .999), 1e-6), 10000))); print(name, m['sub'], 'dur', r.dur, 'naik', round(r.rise, 1), 'median', B[name]['rise'][0], 'sd EEG', e.std(1).round()); break
+        O.append(dict(id=key.strip('_'), title=title, sub=m['sub'], dur=float(r.dur), base=round(float(r.base)), peak=round(float(r.peak)), rise=round(float(r.rise)), typical=round(B[name]["rise"][0]), t=t.tolist(), hr=h.round(1).tolist(), eeg=b64(e, 10), ecg=b64(w / max(np.quantile(np.abs(w), .999), 1e-6), 10000))); print(name, m['sub'], 'dur', r.dur, 'naik', round(r.rise, 1), 'median', B[name]['rise'][0], 'sd EEG', e.std(1).round()); break
     else: print(name, 'belum ada calon')
 json.dump(dict(before=A, after=Z, fs=100, items=O), open('docs/duet.json', 'w')); print(os.path.getsize('docs/duet.json') // 1000, 'kB')

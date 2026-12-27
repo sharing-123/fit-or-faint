@@ -53,7 +53,7 @@ for ax, (name, leads, source) in zip(axes, real["during"]):
 plt.tight_layout(); plt.show()""")
 md("""## 6. One seizure, two organs
 
-EEG and ECG from the same person at the same moment (SeizeIT2, CC0). For each type we show the seizure whose heart-rate rise is closest to the median of that type, not the most dramatic one. The shaded band is the seizure as marked in the EEG.""")
+EEG and ECG from the same person at the same moment (SeizeIT2, CC0). For each type we took the seizure closest to that type's median rise among those with both signals readable. The shaded band is the seizure as marked in the EEG.""")
 code("""import base64
 DUET = json.load(open("docs/duet.json")); NIGHT, ICE, ICE2, GARNET, COPPER, SOFT = "#0c0508", "#9fe0f2", "#5fa9bd", "#ff5a70", "#e2a27a", "#d9c6bd"
 i16 = lambda s: np.frombuffer(base64.b64decode(s), "<i2").astype(float)
@@ -66,7 +66,7 @@ def duet(q, a=-5, b=25):
         ax.axvspan(max(0, a), min(q["dur"], b), color=ICE, alpha=.06, lw=0); ax.set(xlim=(a, b), ylim=(-1.05, 1.05), yticks=[], xticks=[]); ax.set_ylabel(name, rotation=0, ha="right", va="center", color=c, fontsize=12, labelpad=12); [x.set_visible(False) for x in ax.spines.values()]
     ax = fig.add_subplot(gs[3]); ax.set_facecolor(NIGHT); ax.fill_between(q["t"], q["hr"], min(q["hr"]) - 5, color=GARNET, alpha=.18, lw=0); ax.plot(q["t"], q["hr"], color=GARNET, lw=2.4); ax.axvspan(0, q["dur"], color=ICE, alpha=.06, lw=0); ax.axvspan(a, b, fill=False, ec=COPPER, lw=1.2)
     ax.set(xlim=(q["t"][0], q["t"][-1]), xlabel="Seconds from the start of the seizure"); ax.set_ylabel("Beats\\na minute", rotation=0, ha="right", va="center", color=GARNET, fontsize=12, labelpad=12); ax.tick_params(colors=SOFT, length=0); ax.xaxis.label.set_color(SOFT); [x.set_visible(False) for x in ax.spines.values()]
-    fig.suptitle(f"{q['title']}: the heart rose by {q['rise']} beats a minute", color="#f6ece0", fontsize=20, family="serif", y=.95); plt.show()
+    fig.suptitle(f"{q['title']}: the heart rose by {q['rise']} beats a minute (typical: {q['typical']})", color="#f6ece0", fontsize=20, family="serif", y=.95); plt.show()
 
 for q in DUET["items"]:
     duet(q)""")
@@ -93,17 +93,17 @@ code("""for k, name in dict(sph="Shandong", georgia="Georgia", code15="Minas Ger
     d = E["v1"][k]["res"]["12"]["red_flag"]; print(f"version 1  {name:28s} {d['auc']:.3f}")
 print(f"version 2  {'Minas Gerais, new patients':28s} {E['ext']['code15b']['res']['12']['red_flag']['auc']:.3f}")
 print("version 1 in Minas Gerais, by baseline drift:", [w["auc"] for w in E["why"]["brazil_by_wander"]])""")
-md('## 7. What a seizure does to the heart\n\nHeart rate around the start of real epileptic seizures, each compared with its own baseline.'); code("""B = E["beat"]; q = B["curve"]; t = np.array(q["t"]); fig, ax = plt.subplots(figsize=(12, 4.5))
+md('## 9. What a seizure does to the heart\n\nHeart rate around the start of real epileptic seizures, each compared with its own baseline.'); code("""B = E["beat"]; q = B["curve"]; t = np.array(q["t"]); fig, ax = plt.subplots(figsize=(12, 4.5))
 ax.fill_between(t, q["q1"], q["q3"], color="#ff5a70", alpha=.18, lw=0); ax.plot(t, q["med"], color="#ff5a70", lw=3); ax.axvline(0, color="#e2a27a", ls="--"); ax.set_ylim(-15, 60); ax.set_xlabel("seconds from seizure onset"); ax.set_ylabel("beats a minute above baseline"); ax.spines[["top", "right"]].set_visible(False)
 ax.set_title(f"{B['n']} seizures, {B['patients']} people. Peak rise {B['rise'][0]:.0f} ({B['rise'][1]:.0f} to {B['rise'][2]:.0f}), same measure before the attack {B['control_rise'][0]:.0f}", loc="left", fontsize=12); plt.tight_layout(); plt.show()""")
-md('## 8. Your own ECG\n\nPut a CSV with one column per lead, in millivolts, next to this notebook. Change the name and the sampling rate, then remove the `#`.'); code("""import csv
+md('## 10. Your own ECG\n\nPut a CSV with one column per lead, in millivolts, next to this notebook. Change the name and the sampling rate, then remove the `#`.'); code("""import csv
 
 def from_csv(path):
     rows = list(csv.DictReader(open(path)))
     return {k: np.array([float(r[k]) for r in rows], np.float32) for k in rows[0] if k in ff.LEADS}
 
 # ff.read(from_csv("my_ecg.csv"), fs=500)""")
-md(f"""## 9. Keep in mind
+md(f"""## 11. Keep in mind
 
 The networks find ECG changes. They cannot say what caused a blackout, and they have not been tested in people with a first seizure. A clear reading does not clear the heart. Brugada pattern and short QT are not covered. The [repository]({REPO}#what-it-cannot-do) has the full list, the analysis plan and the training code.""")
 for i, c in enumerate(cells): c['id'] = f'cell-{i:02d}'

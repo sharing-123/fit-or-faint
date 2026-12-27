@@ -1,5 +1,6 @@
 """python src/train_eeg.py [--seed 1] [--placebo] [--epochs 30]   EEG reader, trained on SeizeIT2 only. Internal-test patients are never loaded here."""
 import argparse, glob, json, os, time, numpy as np, torch, torch.nn as nn, torch.nn.functional as F
+from model import Block
 from sklearn.metrics import roc_auc_score, average_precision_score
 W = 1000; dev = torch.device('xpu' if torch.xpu.is_available() else 'cpu')
 def split():
@@ -20,17 +21,16 @@ def windows(T, sz, step):
     a = np.arange(0, T - W + 1, step); ov = np.zeros(len(a))
     for on, off, _ in sz: ov = np.maximum(ov, np.clip(np.minimum(a + W, off * 100) - np.maximum(a, on * 100), 0, None) / W)
     return a, ov
-class B(nn.Module):
-    def __init__(s, a, b, k=7, d=1, st=1):
-        super().__init__(); s.c = nn.Sequential(nn.Conv1d(a, b, k, st, k // 2 * d, d, bias=False), nn.BatchNorm1d(b), nn.GELU(), nn.Conv1d(b, b, k, 1, k // 2 * d, d, bias=False), nn.BatchNorm1d(b)); s.r = nn.Conv1d(a, b, 1, st, bias=False)
-    def forward(s, x): return F.gelu(s.c(x) + s.r(x))
 class Net(nn.Module):
-    """Small residual network, mean and max over time, so it reads any length of about ten seconds."""
-    def __init__(s, w=32, p=.3):
-        super().__init__(); s.f = nn.Sequential(nn.Conv1d(2, w, 15, 2, 7, bias=False), nn.BatchNorm1d(w), nn.GELU(), B(w, w, st=2), B(w, 2*w, st=2), B(2*w, 2*w, d=2), B(2*w, 4*w, st=2), B(4*w, 4*w, d=2), B(4*w, 4*w, st=2)); s.o = nn.Sequential(nn.Dropout(p), nn.Linear(8 * w, 1))
-    def forward(s, x): h = s.f(x); return s.o(torch.cat([h.mean(2), h.amax(2)], 1))[:, 0]
+    """The same building blocks as the ECG networks, so the page runs both. Two channels plus a mask for each; a missing channel is a row of zeros."""
+    def __init__(s, w=48, p=.3):
+        super().__init__(); c = [max(16, int(w * k) // 16 * 16) for k in (1, 1, 1.5, 2, 3, 4)]; s.stem = nn.Sequential(nn.Conv1d(4, c[0], 15, 2, 7, bias=False), nn.BatchNorm1d(c[0]), nn.ReLU(inplace=True)); L = []
+        for i in range(5): L += [Block(c[i], c[i+1], 2 if i else 1), Block(c[i+1], c[i+1], 1)]
+        s.body = nn.Sequential(*L); s.att = nn.Conv1d(c[-1], 1, 1); s.drop = nn.Dropout(p); s.fc = nn.Linear(c[-1] * 3, 1)
+    def forward(s, x):
+        m = (x.abs().amax(2, keepdim=True) > 0).float().expand(-1, -1, x.shape[2]); h = s.body(s.stem(torch.cat([x / 4, m], 1))); a = torch.softmax(s.att(h), 2); return s.fc(s.drop(torch.cat([h.mean(2), h.amax(2), (h * a).sum(2)], 1)))[:, 0]
 def aug(x, r):
-    n = len(x); x = x * torch.exp(.35 * torch.randn(n, 1, 1, device=x.device, generator=r)); x = x * (1 - 2 * (torch.rand(n, 2, 1, device=x.device, generator=r) < .5).float()); x = x + torch.randn_like(x) * .25 * torch.rand(n, 1, 1, device=x.device, generator=r)
+    n = len(x); x = x * torch.exp(.35 * torch.randn(n, 1, 1, device=x.device, generator=r)); x = x * (1 - 2 * (torch.rand(n, 2, 1, device=x.device, generator=r) < .5).float()); x = x + torch.randn_like(x) * .25 * torch.rand(n, 1, 1, device=x.device, generator=r) * (x.abs().amax(2, keepdim=True) > 0)
     k = torch.rand(n, device=x.device, generator=r); x[k < .15, 0] = 0; x[(k >= .15) & (k < .3), 1] = 0; return x
 @torch.no_grad()
 def score(net, x, step=200):
@@ -39,7 +39,7 @@ def score(net, x, step=200):
     for s in x: t = torch.from_numpy(s).unfold(1, W, step).permute(1, 0, 2); N = len(t); t = torch.cat([t, torch.zeros(-N % 512, 2, W)]); o.append(torch.cat([net(t[i:i+512].to(dev)).cpu() for i in range(0, len(t), 512)]).numpy()[:N])   # one batch size, so the GPU compiles once
     return a, np.mean(o, 0)
 if __name__ == '__main__':
-    ap = argparse.ArgumentParser(); ap.add_argument('--seed', type=int, default=1); ap.add_argument('--placebo', action='store_true'); ap.add_argument('--epochs', type=int, default=30); ap.add_argument('--steps', type=int, default=400); ap.add_argument('--w', type=int, default=32); ap.add_argument('--tag', default='eeg'); a = ap.parse_args()
+    ap = argparse.ArgumentParser(); ap.add_argument('--seed', type=int, default=1); ap.add_argument('--placebo', action='store_true'); ap.add_argument('--epochs', type=int, default=21); ap.add_argument('--steps', type=int, default=300); ap.add_argument('--w', type=int, default=48); ap.add_argument('--tag', default='eeg'); a = ap.parse_args()
     torch.manual_seed(a.seed); R = np.random.RandomState(a.seed); S = split(); have = lambda g: [p for p in S[g] if os.path.exists(f'data/eeg/{p}.npz')]
     tr, tu = have('train'), have('tune'); X, pos, neg = [], [], []
     L0 = time.time()
@@ -54,8 +54,12 @@ if __name__ == '__main__':
         y = np.array(y, np.float32); R.shuffle(y) if a.placebo else None; return torch.from_numpy(np.stack(out)).to(dev), torch.from_numpy(y).to(dev)
     net = Net(a.w).to(dev); op = torch.optim.AdamW(net.parameters(), 2e-3, weight_decay=.02); sc = torch.optim.lr_scheduler.OneCycleLR(op, 3e-3, a.epochs * a.steps); g = torch.Generator(device=dev); g.manual_seed(a.seed); V = [(p, load(p)) for p in tu]; best = (-1,); t0 = time.time()
     for e in range(a.epochs):
-        net.train(); L = 0
-        for _ in range(a.steps): x, y = batch(); l = F.binary_cross_entropy_with_logits(net(aug(x, g)), y * .95 + .025); op.zero_grad(); l.backward(); nn.utils.clip_grad_norm_(net.parameters(), 1); op.step(); sc.step(); L += l.item()
+        net.train(); L = 0; t1 = time.time()
+        for _ in range(a.steps):
+            x, y = batch()
+            with torch.autocast(dev.type, torch.bfloat16): z = net(aug(x, g))
+            l = F.binary_cross_entropy_with_logits(z.float(), y * .95 + .025); op.zero_grad(); l.backward(); nn.utils.clip_grad_norm_(net.parameters(), 1); op.step(); sc.step(); L += l.item()
+        print(f'epoch {e + 1} loss {L / a.steps:.3f} {(time.time() - t1) / a.steps:.2f}s a step', flush=True)
         if e % 3 != 2: continue
         Y, Z = [], []
         for p, q in V:

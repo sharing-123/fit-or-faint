@@ -24,6 +24,10 @@ def test_browser_and_python_agree():
     assert js["seal"] < .003
 
 
+def test_clinic_mode():
+    assert "clinic ok" in subprocess.run(["node", "tests/clinic.mjs"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
+
+
 def test_api_answers_and_refuses():
     _, leads, _ = ff.samples()["after"][0]
     q = dict(fs=100, leads={k: v.tolist() for k, v in leads.items()})

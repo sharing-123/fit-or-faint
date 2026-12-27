@@ -125,3 +125,14 @@ No open dataset found here holds EEG during fainting. The table is therefore not
 One directed question: does peak heart rate rise more in seizures that spread to both sides of the brain than in other focal seizures? This was seen in SeizeIT2, so Siena is the check. The number of such seizures there is small, and the interval will be reported whatever it shows.
 Exploratory: the delay from annotated EEG onset to a sustained rise of 10 beats a minute.
 The frozen bedside ECG mode is run once on the ECG of seizures in Siena, szdb and Helsinki to count false alarms.
+
+# Amendment 3
+
+Written on 27 December 2026, after the first EEG network had been scored on tuning patients (AUROC between 0.78 and 0.80) and before the internal test, Siena, CHB-MIT or the newborn set had been scored.
+
+The EEG reader may now be an ensemble of two kinds of model, both trained on the same 75 training patients:
+1. The convolutional networks of amendment 2, in several seeds, with or without extra training on the quiet windows they get most wrong.
+2. A gradient-boosted tree model on signal features (band power, line length, amplitude, sharpness, spectral shape, and agreement between channels). Each feature is also expressed against the middle value of the same recording, so a person is compared with themselves, and against the windows just before and after.
+
+Tuning patients choose the members, their weights, the smoothing and the baseline correction. Many choices are compared there, so the tuning score is optimistic and will not be quoted as a result.
+Because the baseline uses the whole recording, the reader works on a finished recording and is not a live alarm. The alarm rule, the endpoints, the open-once rule and the 0.70 bar for the page do not change.

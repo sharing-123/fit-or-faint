@@ -145,6 +145,8 @@ A second network watches one lead for ventricular tachycardia, flutter or fibril
 
 ## Use it
 
+**In a clinic with no neurologist.** [Clinic mode]({SITE}#clinic) goes through five steps: is it safe, the story, the heart, the brain, and a referral letter to print or copy. The story part is the published score of [Sheldon 2002](https://doi.org/10.1016/s0735-1097(02)01940-x), which had 94% sensitivity and 94% specificity in 539 patients. An ECG alarm always comes first. The combination of steps has not been tested in patients.
+
 **In the browser.** [Open the page]({SITE}#read). Load a CSV, pick a real recording, or photograph a paper strip. English and Indonesian.
 
 **With no internet.** Save [one HTML file]({SITE}app/) to a phone or a memory card. The networks, the paper reader and the samples are inside it.

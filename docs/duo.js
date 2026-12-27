@@ -40,7 +40,7 @@ export async function mount(root, { trusted }) {
   }
   let asked = 0; wk.onmessage = ({ data: m }) => { if (m.job !== job) return; cur.z.push(m.z); if (m.v !== null) cur.v.push(m.v); if (m.i === m.N - 1) finish(m.N); else if (!asked) asked = requestAnimationFrame(() => { asked = 0; draw(); }); };
   function finish(N) {
-    cur.zs = smooth(cur.z, A.smooth); cur.done = true; const a = alarms(cur.zs, A.th), eeg = a.some(Boolean), ecg = cur.v.some((v, i) => v && cur.v[i + 1]), k = `${+eeg}${+ecg}`, [h, p] = SAY[k], hr = cur.h ? rate(beats([cur.h])) : NaN;
+    const mid = cur.mid ?? (N > 150 ? Float32Array.from(cur.z).sort()[N >> 1] : 0); cur.zs = smooth(cur.z.map(v => v - (A.center || 0) * mid), A.smooth); cur.done = true; const a = alarms(cur.zs, A.th), eeg = cur.alarm = a.some(Boolean), ecg = cur.v.some((v, i) => v && cur.v[i + 1]), k = `${+eeg}${+ecg}`, [h, p] = SAY[k], hr = cur.h ? rate(beats([cur.h])) : NaN;
     q('.duo-say').className = 'duo-say k' + k; q('.duo-say').innerHTML = `<h3>${trusted || ecg ? h : eeg ? 'A seizure pattern.' : h}</h3><p>${cur.h ? p : eeg ? 'The EEG alarm fired. There is no ECG in this file, so the heart has not been looked at.' : 'The EEG alarm did not fire. That does not exclude epilepsy, and there is no ECG in this file.'}</p><p class="small">${N} windows in ${((performance.now() - cur.t0) / 1000).toFixed(1)} s on this device.${hr ? ` Heart rate ${hr} a minute.` : ''}${cur.on != null ? ` The experts ${eeg ? 'also ' : ''}marked a seizure here${eeg ? '.' : ', and the network missed it.'}` : cur.sub && eeg ? ' The experts marked no seizure here. This is a false alarm.' : ''}</p>`;
     if (cur.h) q(`[data-k="${k}"]`).classList.add('on'); draw();
   }

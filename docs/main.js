@@ -17,7 +17,9 @@ $('#ask').onclick = async e => {
   catch { o.textContent = 'No connection. The reader above does not need one.'; } b.disabled = false;
 };
 new IntersectionObserver(([e]) => document.body.classList.toggle('below', e.isIntersecting), { rootMargin: '0px 0px -90% 0px' }).observe($('#after'));
-import('./reader.js').then(m => m.mount($('#read'), E, z => { if (window.world) window.world.tilt(z); })).catch(e => console.warn('reader', e.message));
+const own = s => s?.res && s.cur && s.cur.i === undefined ? s : null, to = s => () => $(s).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });   // samples never count as the patient's result
+import('./clinic.js').then(m => { window.desk = m.mount($('#clinic-app'), { ecg: () => { const s = own(window.reader?.state()); return s ? (s.mode === 'after' ? s.res.flag : s.res.va) ? 'alarm' : 'quiet' : null; }, eeg: () => { const s = window.duo?.state(); return s?.done && !s.sub ? s.alarm ? 'alarm' : 'quiet' : null; }, goEcg: to('#read'), ...($('#twin') ? { goEeg: to('#twin') } : {}) }); }).catch(e => console.warn('clinic', e.message));
+import('./reader.js').then(m => m.mount($('#read'), E, z => { if (window.world) window.world.tilt(z); window.desk?.refresh(); })).then(r => { window.reader = r; }).catch(e => console.warn('reader', e.message));
 
 if ($('#twin')) import('./duo.js').then(m => m.mount($('#twin'), { trusted: E.eeg.trusted })).then(d => { window.duo = d; }).catch(e => console.warn('duo', e.message));
 import('./duet.js').then(m => m.mount($('#duet'))).then(d => { window.duet = d; }).catch(e => console.warn('duet', e.message));

@@ -6,7 +6,7 @@ from scipy.signal import butter, sosfiltfilt, resample_poly
 OUT = 'data/eeg'; loc = threading.local(); PN = 'https://physionet-open.s3.amazonaws.com'; ON = 'https://s3.amazonaws.com/openneuro.org'
 def get(u, **h):
     if not hasattr(loc, 's'): loc.s = requests.Session(); loc.s.mount('https://', requests.adapters.HTTPAdapter(max_retries=requests.adapters.Retry(6, backoff_factor=1, status_forcelist=[500, 502, 503, 504])))
-    r = loc.s.get(u, headers=h, timeout=90); r.raise_for_status(); return r.content
+    r = loc.s.get(u.replace('+', '%2B'), headers=h, timeout=90); r.raise_for_status(); return r.content
 def span(u, a, b):
     c = [(i, min(b, i + 399999)) for i in range(a, b + 1, 400000)]; return b''.join(NET.map(lambda q: get(u, Range=f'bytes={q[0]}-{q[1]}'), c))
 NET = ThreadPoolExecutor(48)
@@ -47,7 +47,9 @@ def person(name, recs, blocks, sides):
             if not w: return None, dict(err='channels', u=u)
             x, t0 = read(h, a, b, w); return x, dict(k=k, u=u.split('/')[-1], t0=t0, sz=[(on - t0, off - t0, t) for on, off, t in z if off > t0 and on < t0 + x.shape[1] / 100], n=x.shape)
         except Exception as e: return None, dict(err=str(e)[:90], u=u)
-    R = list(IN.map(piece, plan(recs, blocks, int(re.sub(r'\D', '', name)[-4:])))); M = [m for x, m in R if x is not None] + [m for x, m in R if x is None]; D = {f'x{i}': x for i, x in enumerate(x for x, _ in R if x is not None)}
+    Q = plan(recs, blocks, int(re.sub(r'\D', '', name)[-4:])); R = list(IN.map(piece, Q))
+    for _ in range(3): R = [piece(q) if x is None and m['err'] != 'channels' else (x, m) for q, (x, m) in zip(Q, R)]   # the network drops now and then
+    M = [m for x, m in R if x is not None] + [m for x, m in R if x is None]; D = {f'x{i}': x for i, x in enumerate(x for x, _ in R if x is not None)}
     if not D: return name, 'GAGAL', M[:1]
     np.savez(f + '.tmp.npz', meta=np.array(json.dumps(M)), **D); os.replace(f + '.tmp.npz', f); return name, sum('err' in m for m in M)
 def seizeit2():

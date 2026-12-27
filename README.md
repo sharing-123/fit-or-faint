@@ -11,7 +11,10 @@
   <a href="https://colab.research.google.com/github/sharing-123/fit-or-faint/blob/main/notebook/fit_or_faint.ipynb"><img src="https://img.shields.io/badge/Open_in-Colab-e2a27a?style=for-the-badge&labelColor=18090e&logo=googlecolab&logoColor=e2a27a" alt="Open the notebook in Colab"></a>
   <a href="https://sharing-123.github.io/fit-or-faint/app/"><img src="https://img.shields.io/badge/Offline_app-one_file-ff5a70?style=for-the-badge&labelColor=18090e" alt="Offline app"></a>
   <a href="https://fit-or-faint.vercel.app/api/read"><img src="https://img.shields.io/badge/API-no_login-7fd0e6?style=for-the-badge&labelColor=18090e" alt="Open API"></a>
+  <a href="https://youtu.be/iT__utMYHik"><img src="https://img.shields.io/badge/Watch-the_film-ff5a70?style=for-the-badge&labelColor=18090e" alt="Demo video on YouTube"></a>
   <a href="https://doi.org/10.17605/OSF.IO/79AT8"><img src="https://img.shields.io/badge/OSF-retrospective-efe3d3?style=for-the-badge&labelColor=18090e" alt="OSF registration, made after the results were known"></a>
+  <a href="https://pypi.org/project/fit-or-faint/"><img src="https://img.shields.io/badge/PyPI-fit--or--faint-7fd0e6?style=for-the-badge&labelColor=18090e" alt="Python package"></a>
+  <a href="https://doi.org/10.5281/zenodo.25687528"><img src="https://img.shields.io/badge/Zenodo-10.5281%2Fzenodo.25687528-e2a27a?style=for-the-badge&labelColor=18090e" alt="Archived release on Zenodo"></a>
   <a href="https://github.com/sharing-123/fit-or-faint/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/sharing-123/fit-or-faint/ci.yml?style=for-the-badge&label=Numbers_checked&labelColor=18090e&color=e2a27a" alt="Tests"></a>
 </p>
 
@@ -23,6 +26,18 @@
   <source media="(prefers-color-scheme: light)" srcset="assets/stats-light.svg">
   <img src="assets/stats-dark.svg" width="100%" alt="61,773 ECGs the networks never learned from, AUROC 0.960 and 0.941 in the two sets opened once">
 </picture>
+
+## Watch the film
+
+<a href="https://youtu.be/iT__utMYHik"><img src="assets/video.jpg" width="100%" alt="Watch the nine minute demo film on YouTube"></a>
+
+| Read or cite | Where |
+|---|---|
+| Manuscript, 13 pages | [PDF](paper/FitOrFaint_Manuscript.pdf) or [Word](paper/FitOrFaint_Manuscript.docx) |
+| Pitch deck, 24 slides | [PDF](paper/FitOrFaint_Pitch.pdf) or [PowerPoint](paper/FitOrFaint_Pitch.pptx) |
+| Python package | [pypi.org/project/fit-or-faint](https://pypi.org/project/fit-or-faint/) |
+| Archived release | [10.5281/zenodo.25687528](https://doi.org/10.5281/zenodo.25687528) |
+| Registration, made after the results were known | [10.17605/OSF.IO/79AT8](https://doi.org/10.17605/OSF.IO/79AT8) |
 
 ## Five minutes
 
@@ -307,5 +322,7 @@ To train from scratch, install `requirements-train.txt` and run `src/fetch_12lea
 The networks were trained from scratch on the data above. The 3D organs come from the [HuBMAP Human Reference Atlas](https://humanatlas.io/) (CC BY 4.0) and were simplified for the web. The page uses three.js (MIT) and the Cormorant and Instrument Sans fonts (OFL).
 
 ## Cite
+
+Rafi MA. Fit or Faint. Version 1.0.0. Zenodo; 2026. https://doi.org/10.5281/zenodo.25687528
 
 See [CITATION.cff](CITATION.cff). Code under [MIT](LICENSE).

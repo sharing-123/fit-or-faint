@@ -44,6 +44,32 @@ NICE already asks for a 12-lead ECG after a first suspected seizure, to look for
 
 A PubMed search for AI, ECG and first seizure or blackout (26 December 2026) returned two papers, and neither was a tool that triages the ECG.
 
+## One seizure, two organs
+
+{pic('duet', 'EEG and ECG of the same person during one real seizure')}
+
+The heart can imitate a seizure, and a seizure can shake the heart. We measured the second half of that sentence in {B['n']} real seizures from {B['patients']} people ([Bhagubai 2025](https://doi.org/10.1038/s41597-025-05580-x)).
+
+{pic('rise', 'Median rise in peak heart rate by type of seizure')}
+
+Seizures that spread to both sides of the brain raised the peak heart rate by a median of {B['type']['focal to bilateral']['rise'][0]:.0f} beats a minute. Those without motor signs raised it by {B['type']['no motor signs']['rise'][0]:.0f}. This part is exploratory, and movement can raise the heart rate too. Play the recordings on the [live page]({SITE}#brain).
+
+## From guideline to algorithm
+
+```mermaid
+flowchart LR
+  A["First attack<br/>history and witness"] --> B["12-lead ECG<br/>NICE NG217, 1.2.2"]
+  B --> C{{"Red flag?<br/>NICE CG109, 1.1.2"}}
+  C -->|yes| D["Heart assessment first"]
+  C -->|no| E["The heart is not cleared<br/>keep looking"]
+  E --> F["EEG if requested, ideally within 72 hours<br/>NICE NG217, 1.2.7"]
+  F --> G["A normal EEG does not exclude epilepsy<br/>NICE NG217, 1.2.6"]
+```
+
+This is our reading of the published recommendations. It does not replace them. The ECG networks read the second and third steps.
+
+**The gap.** Finding seizures from wearable EEG and ECG [has been done](https://doi.org/10.3390/bioengineering10040491), and we do not claim it as new. A PubMed search on 27 December 2026 for EEG with ECG, fainting, seizures and AI together in title or abstract found no paper. One search is not a systematic review.
+
 ## What came back
 
 The networks learned from {D:,} ECGs from Germany and China. The final version was then frozen and opened two new collections, once: {X['code15b']['n']:,} people from Minas Gerais in Brazil, and {X['cpsc']['n']:,} ECGs from 11 hospitals in China.

@@ -1,5 +1,5 @@
 """README figures from docs/evidence.json, once for each GitHub theme."""
-import json
+import json, base64, numpy as np
 E = json.load(open('docs/evidence.json')); SANS, SERIF = 'Instrument Sans,Segoe UI,Helvetica,Arial,sans-serif', 'Cormorant,Palatino Linotype,Palatino,Cambria,serif'
 TH = dict(dark=dict(card='#18090e', edge='#57343a', text='#f6ece0', muted='#b8a09a', copper='#e2a27a', garnet='#ff5a70', ice='#7fd0e6', pearl='#f0e4d6'), light=dict(card='#fbf6f0', edge='#dccbc0', text='#2a1016', muted='#7a5f5a', copper='#95531f', garnet='#b8142e', ice='#146f8a', pearl='#6b5148'))
 NM = dict(code15b='Minas Gerais, Brazil', cpsc='11 hospitals, China', georgia='Georgia, USA', sph='Shandong, China'); HUE = dict(code15b='ice', cpsc='copper', georgia='garnet', sph='pearl')
@@ -24,4 +24,14 @@ for th, c in TH.items():
     b += f'<path d="M' + 'L'.join(f'{xx(q["t"][i]):.1f} {yy(q["q3"][i]):.1f}' for i in I) + 'L' + 'L'.join(f'{xx(q["t"][i]):.1f} {yy(q["q1"][i]):.1f}' for i in I[::-1]) + f'Z" fill="{c["garnet"]}" opacity=".16"/><path d="M' + 'L'.join(f'{xx(q["t"][i]):.1f} {yy(q["med"][i]):.1f}' for i in I) + f'" fill="none" stroke="{c["garnet"]}" stroke-width="4" stroke-linejoin="round"/><path d="M{xx(0):.0f} 44V330" stroke="{c["copper"]}" stroke-dasharray="5 6"/>' + t(xx(0)+10, 60, 'seizure starts in the brain', 17, c['copper'])
     for s in (-60, -30, 0, 30, 60, 90, 120): b += t(xx(s), 354, f'{s} s', 14, c['muted'], a='middle')
     save('pulse', th, H, 'Median change in heart rate around seizure onset with the middle half of seizures', b + t(600, 382, f"Heart rate against its own baseline, beats a minute. Line is the median of {B['n']} seizures in {B['patients']} people, band the middle half.", 15, c['muted'], a='middle'))
+    D = json.load(open('docs/duet.json')); q = next(i for i in D['items'] if i['id'] == 'hyperkinetic'); v = lambda s: np.frombuffer(base64.b64decode(s), '<i2').astype(float); eeg, ecg = v(q['eeg']).reshape(2, -1), v(q['ecg']); a, z = 4, 16; H = 470; b = card(c, H); X = lambda s: 190 + (s - a) / (z - a) * 960
+    for k, (w, h, n, u) in enumerate([(eeg[0], c['ice'], 'Brain', 'EEG behind the ear'), (eeg[1], c['ice'], 'Brain', 'EEG across the head'), (ecg, c['garnet'], 'Heart', 'ECG')]):
+        y0 = 82 + k * 118; i = np.arange((a + 30) * 100, (z + 30) * 100, 2 if k < 2 else 1); s = np.quantile(np.abs(w), .985) * 1.5; b += t(44, y0 - 2, n, 25, h, SERIF, e='font-weight="600"') + t(44, y0 + 20, u, 13, c['muted']) + '<path d="M' + 'L'.join(f'{X(j / 100 - 30):.1f} {y0 - max(-1.1, min(1.1, w[j] / s)) * 44:.1f}' for j in i) + f'" fill="none" stroke="{h}" stroke-width="{2.2 if k == 2 else 1.5}" stroke-linejoin="round"/>'
+    for s in range(a, z + 1, 2): b += t(X(s), 408, f'{s} s', 14, c['muted'], a='middle')
+    save('duet', th, H, 'EEG and ECG of the same person during one real seizure', b + t(600, 442, f"One real seizure, twelve seconds of it, counted from its start. Same person, same clock. SeizeIT2, {q['sub']}, CC0.", 15, c['muted'], a='middle'))
+    T = B['type']; H = 430; b = card(c, H); X = lambda s: 420 + s / 80 * 620
+    for s in (0, 20, 40, 60, 80): b += f'<path d="M{X(s):.0f} 48V{H-78}" stroke="{c["edge"]}"/>' + t(X(s), H - 56, f'+{s}' if s else '0', 14, c['muted'], a='middle')
+    for k, (i, n, h) in enumerate([('focal to bilateral', 'Spreads to both sides', 'garnet'), ('hyperkinetic', 'Large movements', 'copper'), ('automatisms', 'Automatisms', 'copper'), ('no motor signs', 'No motor signs', 'ice'), (None, 'Before the attack', 'muted')]):
+        d = T[i] if i else dict(rise=B['control_rise'], n=B['n'], patients=B['patients']); y = 82 + k * 62; m, lo_, hi_ = d['rise']; h = c[h]; b += t(50, y, n, 23, h, SERIF, e='font-weight="600"') + t(50, y + 20, f"{d['n']} seizures, {d['patients']} people", 13, c['muted']) + f'<path d="M{X(lo_):.1f} {y}H{X(hi_):.1f}" stroke="{h}" stroke-width="5" stroke-linecap="round" opacity=".5"/><circle cx="{X(m):.1f}" cy="{y}" r="9" fill="{h}"/>' + t(1090, y + 9, f'+{m:.0f}', 30, h, SERIF)
+    save('rise', th, H, 'Median rise in peak heart rate by type of seizure', b + t(600, H - 24, 'Rise in peak heart rate, beats a minute. Medians with 95% intervals, resampled by person. Exploratory.', 15, c['muted'], a='middle'))
 print('figures')

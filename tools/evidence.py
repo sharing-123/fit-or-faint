@@ -3,11 +3,14 @@ import sys, json, base64, os, numpy as np, pandas as pd; sys.path.insert(0, 'src
 from labels import load, HEADS, PRIMARY
 J = lambda f: json.load(open(f'results/{f}.json')) if os.path.exists(f'results/{f}.json') else None
 ext = {k: J(f'external_{k}_v2') for k in ('code15b', 'cpsc', 'georgia', 'sph')}; v1 = {k: J('external_' + k) for k in ('sph', 'georgia', 'code15', 'code15b')}   # version 2 is what the page runs; version 1 is kept for the record
+def motor(t):
+    """Caught and total, for seizures with and without movement; unclassified focal seizures are left out."""
+    s = lambda f: [sum(v[i] for k, v in t.items() if f(k)) for i in (0, 1)]; return dict(moving=s(lambda k: '_m' in k or k.endswith('f2b')), still=s(lambda k: k.endswith('_um') or '_nm' in k))
 def eeg():
     """The EEG reader, only once both outside hospitals have been scored."""
     S = {k: J('eeg_' + k) for k in ('internal', 'siena', 'chb', 'helsinki')}
     if not (S['siena'] and S['chb']): return {}
-    from train_eeg import split; Z, Q = J('frozen_eeg'), J('eeg_placebo'); return dict(eeg=dict(**{k: v for k, v in S.items() if v}, frozen_at=Z['frozen_at'], limit=Z['limit'], networks=len(Z['files']), tune={k: Z['tune'][k] for k in ('auc', 'auc_ci', 'caught', 'false_per_hour')}, people={k: len(v) for k, v in split().items()}, trusted=all(S[k]['auc_ci'][0] >= .7 for k in ('siena', 'chb')), placebo=Q and Q['auc']))
+    from train_eeg import split; Z, Q = J('frozen_eeg'), {k: J(f) for k, f in (('nets', 'eeg_placebo'), ('trees', 'eeg_placebo_trees'))}; return dict(eeg=dict(**{k: v for k, v in S.items() if v}, frozen_at=Z['frozen_at'], limit=Z['limit'], networks=sum(f.endswith('.pt') for f in Z['files']), trees=sum(f.endswith('.txt') for f in Z['files']), explain=J('eeg_explain'), checks=J('eeg_checks'), motor=motor(S['internal']['by_type']), heart=J('seizure_ecg'), tune={k: Z['tune'][k] for k in ('auc', 'auc_ci', 'caught', 'false_per_hour')}, people={k: len(v) for k, v in split().items()}, trusted=all(S[k]['auc_ci'][0] >= .7 for k in ('siena', 'chb')), placebo={k: dict(n=len(v['auc']), mean=v['mean'], lo=min(v['auc']), hi=max(v['auc'])) for k, v in Q.items() if v}))
 for k in ext: ext[k]['look'] = 1 if k in ('code15b', 'cpsc') else 2
 NAME = dict(code15b='Minas Gerais, Brazil', cpsc='11 hospitals, China', georgia='Georgia, USA', sph='Shandong, China'); CN = ['High-grade AV block', 'First-degree block', 'Bundle branch block', 'Pre-excitation', 'Long QT', 'Ventricular beats', 'Atrial arrhythmia', 'Paced rhythm']
 X, Y, m = load('sph'); r = np.random.RandomState(2026); b64 = lambda a: base64.b64encode(np.clip(a, -32000, 32000).astype('<i2').tobytes()).decode()

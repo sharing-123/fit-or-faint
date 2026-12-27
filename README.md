@@ -48,6 +48,34 @@ The heart can imitate a seizure, and a seizure can shake the heart. We measured 
 
 Seizures that spread to both sides of the brain raised the peak heart rate by a median of 52 beats a minute. Those without motor signs raised it by 18. This part is exploratory, and movement can raise the heart rate too. Play the recordings on the [live page](https://sharing-123.github.io/fit-or-faint/#brain).
 
+## The brain reader
+
+An ensemble of 6 small neural networks and 5 gradient-boosted tree models, weighted half and half, reads two EEG channels, one by the ear and one across the head. It learned from 75 people with focal epilepsy. Weights and the alarm limit were frozen first, and then each set below was opened once.
+
+| Recordings | People | Seizures | AUROC (95% interval) | Seizures caught | False alarms an hour |
+|---|---|---|---|---|---|
+| SeizeIT2, patients held back | 31 | 237 | **0.886** (0.781 to 0.964) | 47% | 0.73 |
+| Siena, Italy, adults | 14 | 44 | **0.985** (0.962 to 0.997) | 84% | 0.64 |
+| Boston, USA, children | 23 | 181 | **0.975** (0.959 to 0.988) | 79% | 1.46 |
+| Helsinki, newborns | 30 | 114 | **0.675** (0.555 to 0.805) | 31% | 1.15 |
+
+It passed the bar set in the plan (lower interval end of at least 0.70 in both outside hospitals), so it joins the ECG in the main verdict.
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="assets/brain-light.svg">
+  <img src="assets/brain-dark.svg" width="100%" alt="AUROC of the EEG reader in four sets">
+</picture>
+
+ The two readings meet in a fixed table of four answers. That table is a rule and not a trained model. We found no open recording of a faint with EEG, so it has not been tested for telling a seizure from a faint. [Run both on a real recording](https://sharing-123.github.io/fit-or-faint/#two).
+
+**Were the outside sets too easy?** We checked after opening them. Against only the minutes around the same seizures, Siena scored 0.979 and Boston 0.969. One simple measure of signal activity, line length, scored 0.787 and 0.769 on all windows. Both hospitals recorded clean scalp EEG. On the SeizeIT2 wearable the reader caught only 47% of seizures (80 of 131 with movement, 29 of 92 without, the rest unclassified), and in newborns it failed, as expected.
+
+**Can its reasons be trusted?** The page names the features that moved the tree models, as exact Shapley values. In 31 people held back from training, resetting the ten top-ranked features to that person's usual value lowered the score by 3.25. Resetting ten random features moved it by 0.23. The gap was 3.02 (95% interval 2.67 to 3.37), so the explanation is faithful to the tree models. That does not show the models are right.
+
+**The heart in three more collections.** The frozen bedside alarm was run once on 44 seizures from Siena, 10 from PhysioNet szdb and 114 from newborns in Helsinki. Sustained false alarms: 0, 0 and 2. Peak heart rate rose by a median of 47 (23 to 62), 51 (23 to 54) and 4 (0 to 6) beats a minute (95% intervals in brackets), where the rate could be read.
+
+**Changes from the plan.** The plan listed 47 seizures in Siena; 44 could be used. Only one Siena patient had a seizure that spread to both sides, so the planned comparison of heart rate by spread could not be made there. The first shuffled-label network kept its best checkpoint, which was chosen with true labels and scored 0.72. We now keep the last checkpoint and repeat the shuffle.
+
 ## From guideline to algorithm
 
 ```mermaid

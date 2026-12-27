@@ -148,3 +148,14 @@ The page shows which signal features moved the tree part of the EEG ensemble, as
 4. If the lower end is not above zero, the page will say that the explanation failed this test.
 
 This checks that the explanation is faithful to the model. It does not show that the model is right.
+
+# Amendment 5: what happened
+
+Written on 27 December 2026, after every EEG set had been opened once. Nothing was retrained or scored again.
+
+- The bar was met: the lower end of the interval is 0.962 in Siena and 0.959 in CHB-MIT. The EEG reader joins the main verdict on the page.
+- Siena lists 47 seizures and 44 could be used. In CHB-MIT, 181 seizures were used, and cases chb01 and chb21 count as one person.
+- Only one Siena patient (PN10) had seizures that spread to both sides, and the heart rate could be read in one of them. The planned comparison by spread could not be made.
+- Some Helsinki files were incomplete after the first download. They were fetched again before scoring.
+- The first placebo network scored 0.72 on tuning patients. Its loss never left chance, but the code kept the best checkpoint, chosen with true labels. The code now keeps the last checkpoint. The shuffle was repeated with 12 seeds, and all 12 are reported in `results/eeg_placebo.json`.
+- Two checks in `src/check_eeg.py` were added after opening. One compares seizures only with the minutes around them. The other scores a single simple feature, line length. They use saved scores and are not part of the plan.

@@ -93,6 +93,14 @@ code("""for k, name in dict(sph="Shandong", georgia="Georgia", code15="Minas Ger
     d = E["v1"][k]["res"]["12"]["red_flag"]; print(f"version 1  {name:28s} {d['auc']:.3f}")
 print(f"version 2  {'Minas Gerais, new patients':28s} {E['ext']['code15b']['res']['12']['red_flag']['auc']:.3f}")
 print("version 1 in Minas Gerais, by baseline drift:", [w["auc"] for w in E["why"]["brazil_by_wander"]])""")
+md("""### The brain reader, tested away from home
+
+Six small networks and five tree models read two EEG channels. They learned from SeizeIT2, then the weights and the alarm limit were frozen and each set was opened once. Newborns are a group it was not built for.""")
+code("""G = E["eeg"]; S = [("internal", "SeizeIT2, held back", ICE2), ("siena", "Siena, adults", ICE), ("chb", "Boston, children", COPPER), ("helsinki", "Helsinki, newborns", "#a98f89")][::-1]
+fig, ax = plt.subplots(figsize=(13, 4.4)); ax.axvline(.5, color="#57343a", ls="--"); ax.axvline(.7, color=COPPER, ls=":", alpha=.7)
+for y, (k, n, c) in enumerate(S):
+    v = G[k]; ax.plot(v["auc_ci"], [y, y], color=c, lw=5, alpha=.5, solid_capstyle="round"); ax.scatter(v["auc"], y, s=200, color=c, zorder=3); ax.text(1.01, y, f"{v['auc']:.3f}   caught {v['caught']:.0%} at {v['false_per_hour']:.1f} false alarms an hour", va="center", color=c, fontsize=12)
+ax.set_yticks(range(4), [f"{n}\\n{G[k]['people']} people, {G[k]['seizures']} seizures" for k, n, _ in S]); ax.set_xlim(.45, 1); ax.set_xlabel("AUROC, seizure against seizure-free windows. Dashed: chance. Dotted: the bar set in the plan"); ax.spines[["top", "right"]].set_visible(False); plt.tight_layout(); plt.show()""")
 md('## 9. What a seizure does to the heart\n\nHeart rate around the start of real epileptic seizures, each compared with its own baseline.'); code("""B = E["beat"]; q = B["curve"]; t = np.array(q["t"]); fig, ax = plt.subplots(figsize=(12, 4.5))
 ax.fill_between(t, q["q1"], q["q3"], color="#ff5a70", alpha=.18, lw=0); ax.plot(t, q["med"], color="#ff5a70", lw=3); ax.axvline(0, color="#e2a27a", ls="--"); ax.set_ylim(-15, 60); ax.set_xlabel("seconds from seizure onset"); ax.set_ylabel("beats a minute above baseline"); ax.spines[["top", "right"]].set_visible(False)
 ax.set_title(f"{B['n']} seizures, {B['patients']} people. Peak rise {B['rise'][0]:.0f} ({B['rise'][1]:.0f} to {B['rise'][2]:.0f}), same measure before the attack {B['control_rise'][0]:.0f}", loc="left", fontsize=12); plt.tight_layout(); plt.show()""")

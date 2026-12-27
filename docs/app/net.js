@@ -7,7 +7,11 @@ export function unpack(buffer) {
   const walk = o => { for (const k in o) { const v = o[k]; if (v && v.w) { v.w = at(v.w); v.b = at(v.b); } else if (v && typeof v === 'object') walk(v); } };
   walk(head.nets); return head;
 }
+let fast = null;
+/** Optional WebAssembly version of conv, from kernel.js. The plain one below gives the same sums and always works. */
+export const speed = k => { fast = k; };
 function conv(x, L, c) {
+  if (fast) return fast(x, L, c);
   const { w, b, i: I, o: O, k: K, s: S, g: G } = c, p = K >> 1, M = Math.floor((L + 2 * p - K) / S) + 1, y = new Float32Array(O * M), gi = I / G, go = O / G;
   if (K === 1 && S === 1 && G === 1 && I % 8 === 0) {   // same sums, eight channels at a time
     for (let o = 0; o < O; o++) {

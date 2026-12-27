@@ -1,0 +1,30 @@
+{
+ "siena": {
+  "all": 0.9848,
+  "near_only": 0.9786,
+  "line_length": 0.7874,
+  "line_length_near": 0.8119,
+  "near_hours": 7.9
+ },
+ "chb": {
+  "all": 0.9753,
+  "near_only": 0.9688,
+  "line_length": 0.7688,
+  "line_length_near": 0.8236,
+  "near_hours": 29.7
+ },
+ "internal": {
+  "all": 0.8859,
+  "near_only": 0.8772,
+  "line_length": 0.6977,
+  "line_length_near": 0.7365,
+  "near_hours": 38.6
+ },
+ "helsinki": {
+  "all": 0.6746,
+  "near_only": 0.6901,
+  "line_length": 0.6281,
+  "line_length_near": 0.6356,
+  "near_hours": 14.1
+ }
+}

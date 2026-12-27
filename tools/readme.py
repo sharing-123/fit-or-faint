@@ -13,15 +13,28 @@ loc = '\n'.join(f"| {NM[k]} | {pc(v['frozen']['sens'])} | {pc(1-v['frozen']['spe
 main = '\n'.join(f"| {NM[k]} | {X[k]['n']:,} | {R(k)['n_pos']:,} | **{R(k)['auc']:.3f}** ({ci(R(k))}) | {R(k,'II')['auc']:.3f} | {R(k,'I')['auc']:.3f} | {pc(R(k)['sens'])} | {pc(R(k)['spec'])} |" for k in X)
 pic = lambda n, a: f'<picture>\n  <source media="(prefers-color-scheme: light)" srcset="assets/{n}-light.svg">\n  <img src="assets/{n}-dark.svg" width="100%" alt="{a}">\n</picture>'
 lo, hi = min(R(k)['auc'] for k in X), max(R(k)['auc'] for k in X)
+def brain_notes(G, md=True):
+    """Explanation test, shuffled labels and the heart in three more collections. Shared by the README and the Devpost text."""
+    o = []; P, X, H = G['placebo'], G['explain'], G['heart']
+    C = G['checks']
+    if C: o.append(f"**Were the outside sets too easy?** We checked after opening them. Against only the minutes around the same seizures, Siena scored {C['siena']['near_only']:.3f} and Boston {C['chb']['near_only']:.3f}. One simple measure of signal activity, line length, scored {C['siena']['line_length']:.3f} and {C['chb']['line_length']:.3f} on all windows. Both hospitals recorded clean scalp EEG. On the SeizeIT2 wearable the reader caught only {G['internal']['caught']:.0%} of seizures ({G['motor']['moving'][0]} of {G['motor']['moving'][1]} with movement, {G['motor']['still'][0]} of {G['motor']['still'][1]} without, the rest unclassified), and in newborns it failed, as expected.")
+    if X: o.append(f"**Can its reasons be trusted?** The page names the features that moved the tree models, as exact Shapley values. In {X['people']} people held back from training, resetting the ten top-ranked features to that person's usual value lowered the score by {X['top']:.2f}. Resetting ten random features moved it by {X['random']:.2f}. The gap was {X['gap']:.2f} (95% interval {X['ci'][0]:.2f} to {X['ci'][1]:.2f}), so the explanation {'is faithful to the tree models' if X['ci'][0] > 0 else 'failed this test'}. That does not show the models are right.")
+    if P.get('nets'): o.append(f"**Shuffled labels.** {P['nets']['n']} networks averaged {P['nets']['mean']:.2f} ({P['nets']['lo']:.2f} to {P['nets']['hi']:.2f}) and {P['trees']['n']} tree models averaged {P['trees']['mean']:.2f} ({P['trees']['lo']:.2f} to {P['trees']['hi']:.2f}) on the tuning patients. Chance is 0.5.")
+    if H: r = lambda k: f"{H[k]['heart']['rise'][0]:.0f} ({H[k]['heart']['rise'][1]:.0f} to {H[k]['heart']['rise'][2]:.0f})"; o.append(f"**The heart in three more collections.** The frozen bedside alarm was run once on {H['siena']['ictal']['seizures']} seizures from Siena, {H['szdb']['ictal']['seizures']} from PhysioNet szdb and {H['helsinki']['ictal']['seizures']} from newborns in Helsinki. Sustained false alarms: {H['siena']['ictal']['sustained']}, {H['szdb']['ictal']['sustained']} and {H['helsinki']['ictal']['sustained']}. Peak heart rate rose by a median of {r('siena')}, {r('szdb')} and {r('helsinki')} beats a minute (95% intervals in brackets), where the rate could be read.")
+    return '\n\n'.join(o)
 EN = dict(internal='SeizeIT2, patients held back', siena='Siena, Italy, adults', chb='Boston, USA, children', helsinki='Helsinki, newborns'); G = E.get('eeg'); mind = '' if not G else f'''## The brain reader
 
-A second set of {G['networks']} small networks reads two EEG channels, one by the ear and one across the head. It learned from {G['people']['train']} people with focal epilepsy. Weights and the alarm limit were frozen first, and then each set below was opened once.
+An ensemble of {G['networks']} small neural networks and {G['trees']} gradient-boosted tree models, weighted half and half, reads two EEG channels, one by the ear and one across the head. It learned from {G['people']['train']} people with focal epilepsy. Weights and the alarm limit were frozen first, and then each set below was opened once.
 
 | Recordings | People | Seizures | AUROC (95% interval) | Seizures caught | False alarms an hour |
 |---|---|---|---|---|---|
 ''' + '\n'.join(f"| {EN[k]} | {v['people']} | {v['seizures']} | **{v['auc']:.3f}** ({v['auc_ci'][0]:.3f} to {v['auc_ci'][1]:.3f}) | {pc(v['caught'])} | {v['false_per_hour']:.2f} |" for k, v in ((k, G[k]) for k in EN if k in G)) + f'''
 
-{'It passed the bar set in the plan (lower interval end of at least 0.70 in both outside hospitals), so it joins the ECG in the main verdict.' if G['trusted'] else 'It did not pass the bar set in the plan (lower interval end of at least 0.70 in both outside hospitals), so the page shows it as experimental.'} The two readings meet in a fixed table of four answers. That table is a rule and not a trained model. We found no open recording of a faint with EEG, so it has not been tested for telling a seizure from a faint. [Run both on a real recording]({SITE}#two).
+{'It passed the bar set in the plan (lower interval end of at least 0.70 in both outside hospitals), so it joins the ECG in the main verdict.\n\n' + pic('brain', 'AUROC of the EEG reader in four sets') + '\n\n' if G['trusted'] else 'It did not pass the bar set in the plan (lower interval end of at least 0.70 in both outside hospitals), so the page shows it as experimental.'} The two readings meet in a fixed table of four answers. That table is a rule and not a trained model. We found no open recording of a faint with EEG, so it has not been tested for telling a seizure from a faint. [Run both on a real recording]({SITE}#two).
+
+{brain_notes(G)}
+
+**Changes from the plan.** The plan listed 47 seizures in Siena; {G['siena']['seizures']} could be used. Only one Siena patient had a seizure that spread to both sides, so the planned comparison of heart rate by spread could not be made there. The first shuffled-label network kept its best checkpoint, which was chosen with true labels and scored 0.72. We now keep the last checkpoint and repeat the shuffle.
 
 '''
 open('README.md', 'w', encoding='utf8', newline='\n').write(f'''<p align="center"><a href="{SITE}"><img src="assets/banner.webp" width="100%" alt="Fit or faint, a brain and a heart on a balance"></a></p>

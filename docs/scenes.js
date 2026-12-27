@@ -52,8 +52,9 @@ async function load() {
   await Promise.all(['heart', 'brain'].map(get));
 }
 /** The brain as one plain geometry, centred, with its longest side equal to size. */
-export function brainShape(size) {
-  const { s, c, k } = store.brain, P = [], N = [], I = [], v = new THREE.Vector3(); let base = 0; s.traverse(o => { if (!o.isMesh) return; const p = o.geometry.attributes.position, n = o.geometry.attributes.normal, m = new THREE.Matrix3().getNormalMatrix(o.matrixWorld); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld).sub(c).multiplyScalar(k * size); P.push(v.x, v.y, v.z); v.fromBufferAttribute(n, i).applyMatrix3(m).normalize(); N.push(v.x, v.y, v.z); } const x = o.geometry.index; for (let i = 0; i < x.count; i++) I.push(x.getX(i) + base); base += p.count; });
+export const brainShape = size => organShape('brain', size);
+export function organShape(name, size) {
+  const { s, c, k } = store[name], P = [], N = [], I = [], v = new THREE.Vector3(); let base = 0; s.traverse(o => { if (!o.isMesh) return; const p = o.geometry.attributes.position, n = o.geometry.attributes.normal, m = new THREE.Matrix3().getNormalMatrix(o.matrixWorld); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld).sub(c).multiplyScalar(k * size); P.push(v.x, v.y, v.z); v.fromBufferAttribute(n, i).applyMatrix3(m).normalize(); N.push(v.x, v.y, v.z); } const x = o.geometry.index; for (let i = 0; i < (x ? x.count : p.count); i++) I.push((x ? x.getX(i) : i) + base); base += p.count; });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(I); return g;
 }
 function organ(name, size, material) {

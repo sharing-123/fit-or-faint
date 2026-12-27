@@ -6,23 +6,25 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import * as build from './scenes.js';
-import { chapters, after } from './text.js';
+import { chapters, after, act2 } from './text.js';
 
 const $ = s => document.querySelector(s), { ease } = build, params = new URLSearchParams(location.search), capture = params.has('capture');
 const E = await fetch(params.get('e') || 'evidence.json').then(r => r.json()), CH = chapters(E);
-$('#story').innerHTML = CH.map(c => `<article class="ch" id="${c.id}"><div>${c.html}</div></article>`).join(''); $('#after').innerHTML = after(E);
+$('#story').innerHTML = CH.map(c => `<article class="ch" id="${c.id}"><div>${c.html}</div></article>`).join(''); $('#after').innerHTML = after(E); $('#act2').innerHTML = act2();
 $('#ask').onclick = async e => {
   const b = e.currentTarget, o = $('#told code'); b.disabled = true; o.textContent = 'Asking.';
   try { const S = (await fetch('app/samples.json').then(r => r.json())).after[0], v = new Int16Array(Uint8Array.from(atob(S.d), c => c.charCodeAt(0)).buffer), t0 = performance.now(), r = await fetch('https://fit-or-faint.vercel.app/api/read', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fs: 100, leads: { I: Array.from(v.subarray(0, 1000), x => x / 1000), II: Array.from(v.subarray(1000, 2000), x => x / 1000) } }) }).then(r => r.json()); o.textContent = `Sent leads I and II of "${S.en}". Answer after ${Math.round(performance.now() - t0)} ms:\n` + JSON.stringify(r, null, 1); }
   catch { o.textContent = 'No connection. The reader above does not need one.'; } b.disabled = false;
 };
-new IntersectionObserver(([e]) => document.body.classList.toggle('below', e.isIntersecting), { rootMargin: '0px 0px -90% 0px' }).observe($('#after'));
+{ const on = new Set(), o = new IntersectionObserver(L => { L.forEach(e => on[e.isIntersecting ? 'add' : 'delete'](e.target)); document.body.classList.toggle('below', on.size > 0); }, { rootMargin: '0px 0px -90% 0px' }); [$('#after'), $('#act2 .wrap')].forEach(e => o.observe(e)); }
+import('./thread.js');
+const film = d => matchMedia('(prefers-reduced-motion: reduce)').matches ? null : import('./scan.js').then(m => m.play(d)).catch(e => { console.warn('scan', e.message); document.documentElement.style.overflow = ''; });
 const own = s => s?.res && s.cur && s.cur.i === undefined ? s : null, to = s => () => $(s).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });   // samples never count as the patient's result
 import('./clinic.js').then(m => { window.desk = m.mount($('#clinic-app'), { ecg: () => { const s = own(window.reader?.state()); return s ? (s.mode === 'after' ? s.res.flag : s.res.va) ? 'alarm' : 'quiet' : null; }, eeg: () => { const s = window.duo?.state(); return s?.done && !s.sub ? s.alarm ? 'alarm' : 'quiet' : null; }, goEcg: to('#read'), goClock: to('#attack'), ...($('#twin') ? { goEeg: to('#twin') } : {}) }); }).catch(e => console.warn('clinic', e.message));
-import('./reader.js').then(m => m.mount($('#read'), E, z => { if (window.world) window.world.tilt(z); window.desk?.refresh(); })).then(r => { window.reader = r; }).catch(e => console.warn('reader', e.message));
+import('./reader.js').then(m => m.mount($('#read'), E, z => { if (window.world) window.world.tilt(z); window.desk?.refresh(); }, undefined, film)).then(r => { window.reader = r; }).catch(e => console.warn('reader', e.message));
 
-if ($('#twin')) new IntersectionObserver(([e], o) => { if (!e.isIntersecting) return; o.disconnect(); import('./duo.js').then(m => m.mount($('#twin'), { trusted: E.eeg.trusted })).then(d => { window.duo = d; }).catch(e => { console.warn('duo', e.message); $('#twin').textContent = 'The EEG reader could not be loaded. Check the connection and reload the page.'; }); }, { rootMargin: '1800px' }).observe($('#twin'));     // 11 MB, fetched only when the reader is near
-if (!capture) import('./motion.js').then(m => m.mount($('#after'))).then(d => { window.motion = d; }).catch(e => console.warn('motion', e.message));
+if ($('#twin')) new IntersectionObserver(([e], o) => { if (!e.isIntersecting) return; o.disconnect(); import('./duo.js').then(m => m.mount($('#twin'), { trusted: E.eeg.trusted, onScan: film })).then(d => { window.duo = d; }).catch(e => { console.warn('duo', e.message); $('#twin').textContent = 'The EEG reader could not be loaded. Check the connection and reload the page.'; }); }, { rootMargin: '1800px' }).observe($('#twin'));     // 11 MB, fetched only when the reader is near
+if (!capture) import('./motion.js').then(m => m.mount($('#after')).then(d => { window.motion = d; return m.mount($('#act2')); })).catch(e => console.warn('motion', e.message));
 const toRead = () => { to('#read')(); $('#read [data-m=during]')?.click(); }; import('./emergency.js').then(m => { window.attack = m.mount($('#attack'), { goEcg: toRead, goClinic: to('#clinic') }); }).catch(e => console.warn('attack', e.message));
 import('./reach.js').then(m => m.mount($('#reach'))).then(d => { window.reach = d; }).catch(e => console.warn('reach', e.message));
 import('./duet.js').then(m => m.mount($('#duet'))).then(d => { window.duet = d; }).catch(e => console.warn('duet', e.message));
@@ -80,7 +82,7 @@ if (renderer) {
     const where = () => { const y = scrollY, h = innerHeight; if (y < arts[0].offsetTop) return 0; for (let i = 0; i < arts.length; i++) { const t = arts[i].offsetTop, H = arts[i].offsetHeight; if (y < t + H || i === arts.length - 1) { const x = (y - t) / H; return Math.min(arts.length - 1, i + ease(x, .55, 1.0)); } } return 0; };
     const words = arts.map(a => a.firstElementChild);
     const tick = now => {
-      requestAnimationFrame(tick); if (document.hidden || pos === 0 && last && scrollY < $('#storm').offsetHeight - innerHeight * 1.7 || scrollY > $('#after').offsetTop + innerHeight * .6) return;
+      requestAnimationFrame(tick); if (document.hidden || pos === 0 && last && scrollY < $('#story').offsetTop - innerHeight * 1.2 || scrollY > $('#after').offsetTop + innerHeight * .6) return;
       const dt = now - last; last = now; if (dt > 40 && dt < 400) { if (++slow > 45 && dpr > .8) { dpr = Math.max(.75, dpr * .8); slow = 0; size(); } } else slow = Math.max(0, slow - 1);
       const to = where(); pos += (to - pos) * (still ? 1 : 1 - Math.exp(-dt / 140)); pointer.x += (want.x - pointer.x) * .05; pointer.y += (want.y - pointer.y) * .05;
       words.forEach((w, i) => { const d = to - i, o = 1 - ease(Math.abs(d), .04, .42); w.style.opacity = o; w.style.transform = still ? '' : `translateY(${-d * 90}px)`; w.style.visibility = o < .01 ? 'hidden' : 'visible'; });

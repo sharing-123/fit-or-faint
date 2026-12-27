@@ -19,7 +19,7 @@ const TX = {
     rate: 'Laju', perMin: 'per menit', leads: n => n + ' sadapan', took: 'dibaca dalam', hint: 'Pilih satu temuan untuk melihat bagian yang dilihat jaringan.', short: 'Kurang dari sepuluh detik, jadi hasilnya kurang andal.', crop: 'Tarik kotak di sekitar satu sadapan, dari awal sampai akhir.', read: 'Baca strip ini', lead: 'Sadapan', limit: 'Garis di tengah tiap batang adalah batas alarm.', legal: 'Prototipe riset, bukan alat medis. Belum diuji pada pasien kejang pertama.', nogrid: 'Kotak kertas tidak terdeteksi. Isi lebar satu kotak kecil dalam piksel.', bad: 'Berkas ini tidak terbaca sebagai EKG. Pakai CSV dengan satu kolom per sadapan.', fs: 'Jumlah sampel per detik di berkas ini' } };
 const sig = z => 1 / (1 + Math.exp(-z));
 
-export async function mount(root, E, onTilt = () => {}, assets) {
+export async function mount(root, E, onTilt = () => {}, assets, onScan) {
   const get = n => assets ? assets[n] : fetch('app/' + n).then(r => { if (!r.ok) throw Error(n); return r.arrayBuffer(); });
   const A = unpack(await get('attack-after.bin')), B = unpack(await get('attack-during.bin')), S = JSON.parse(new TextDecoder().decode(await get('samples.json')));
   let lang = (assets && /^id\b/.test(navigator.language)) ? 'id' : 'en', mode = 'after', cur = null, res = null, pick = -1, t = TX[lang];
@@ -28,13 +28,13 @@ export async function mount(root, E, onTilt = () => {}, assets) {
     t = TX[lang];
     el.innerHTML = `<div class="rd-top"><div class="rd-seg" role="group">${['after', 'during'].map(m => `<button data-m="${m}" aria-pressed="${m === mode}">${t[m]}</button>`).join('')}</div><div class="rd-seg" role="group" aria-label="Language">${['en', 'id'].map(l => `<button data-l="${l}" aria-pressed="${l === lang}">${l === 'en' ? 'English' : 'Indonesia'}</button>`).join('')}</div><span class="rd-off">${t.offline}</span></div>
     <div class="rd-in"><select aria-label="${t.sample}">${S[mode].map((s, i) => `<option value="${i}">${s[lang]}</option>`).join('')}<option value="-1" hidden></option></select><label class="file">${t.file}<input type="file" accept=".csv,.txt,.tsv" data-f="csv"></label><label class="file">${t.photo}<input type="file" accept="image/*" data-f="img"></label></div>
-    <div class="rd-crop" hidden></div><div class="rd-paper"><canvas role="img" aria-label="ECG"></canvas></div><div class="rd-out"><div class="rd-say" aria-live="polite"></div><div class="rd-bars"></div></div><div class="rd-share"><button class="btn line" type="button">${t.share}</button><p aria-live="polite">${t.shareT}</p></div><div class="rd-foot">${t.legal}</div>`;
-    q('.rd-share button').onclick = share;
+    <div class="ex"><h4>${lang === 'id' ? 'Belum punya data? Klik rekaman asli.' : 'No data yet? Click a real recording.'}</h4><div class="ex-row">${S[mode].map((s, i) => `<button type="button" data-ex="${i}" aria-pressed="false"><canvas width="352" height="108" aria-hidden="true"></canvas><span>${s[lang]}</span></button>`).join('')}</div></div><div class="rd-crop" hidden></div><div class="rd-paper"><canvas role="img" aria-label="ECG"></canvas></div><div class="rd-out"><div class="rd-say" aria-live="polite"></div><div class="rd-bars"></div></div><div class="rd-share"><button class="btn line" type="button">${t.share}</button><p aria-live="polite">${t.shareT}</p></div><div class="rd-foot">${t.legal}</div>`;
+    q('.rd-share button').onclick = share; qa('[data-ex]').forEach((b, i) => { b.onclick = () => sample(i, true); const s = S[mode][i], v = i16(s.d), len = v.length / s.leads.length, j = Math.max(0, s.leads.indexOf(1)), l = highpass(Float32Array.from(v.subarray(j * len, j * len + Math.min(len, 600)), a => a / 1000), 200), m = Math.max(.01, ...l.map(Math.abs)), x = b.firstChild.getContext('2d'); x.strokeStyle = '#ff5a70'; x.lineWidth = 3; x.lineJoin = 'round'; x.beginPath(); l.forEach((a, k) => x.lineTo(k / l.length * 352, 54 - a / m * 48)); x.stroke(); });
     qa('[data-m]').forEach(b => b.onclick = () => { mode = b.dataset.m; pick = -1; shell(); sample(0); }); qa('[data-l]').forEach(b => b.onclick = () => { lang = b.dataset.l; shell(); if (cur) { q('select').value = cur.i ?? -1; paint(); } });
-    q('select').onchange = e => sample(+e.target.value); q('[data-f=csv]').onchange = e => e.target.files[0] && csv(e.target.files[0]); q('[data-f=img]').onchange = e => e.target.files[0] && photo(e.target.files[0]);
+    q('select').onchange = e => sample(+e.target.value, true); q('[data-f=csv]').onchange = e => e.target.files[0] && csv(e.target.files[0]); q('[data-f=img]').onchange = e => e.target.files[0] && photo(e.target.files[0]);
   };
-  const sample = i => { const s = S[mode][i], raw = Uint8Array.from(atob(s.d), c => c.charCodeAt(0)), v = new Int16Array(raw.buffer), n = s.leads.length, len = v.length / n, L = Array(12).fill(null); s.leads.forEach((k, j) => { L[k] = Float32Array.from(v.subarray(j * len, (j + 1) * len), x => x / 1000); }); q('.rd-crop').hidden = true; q('select').value = i; load(L, { i, src: s.src }); };
-  async function csv(f) { try { const text = await f.text(); let fs = +(prompt(t.fs, '500') || 0); if (!fs) return; const { leads } = parseTable(text, fs); if (!leads.some(x => x && x.length > 200)) throw 0; q('select').value = -1; load(leads, { src: f.name }); } catch { say('', t.bad, ''); } }
+  const i16 = d => new Int16Array(Uint8Array.from(atob(d), c => c.charCodeAt(0)).buffer), sample = (i, user) => { const s = S[mode][i], v = i16(s.d), n = s.leads.length, len = v.length / n, L = Array(12).fill(null); s.leads.forEach((k, j) => { L[k] = Float32Array.from(v.subarray(j * len, (j + 1) * len), x => x / 1000); }); q('.rd-crop').hidden = true; q('select').value = i; load(L, { i, src: s.src, user }); };
+  async function csv(f) { try { const text = await f.text(); let fs = +(prompt(t.fs, '500') || 0); if (!fs) return; const { leads } = parseTable(text, fs); if (!leads.some(x => x && x.length > 200)) throw 0; q('select').value = -1; load(leads, { src: f.name, user: true }); } catch { say('', t.bad, ''); } }
   async function photo(f) {
     const im = await createImageBitmap(f), box = q('.rd-crop'), k = Math.min(1, 2600 / Math.max(im.width, im.height)), W = im.width * k | 0, H = im.height * k | 0; box.hidden = false;
     box.innerHTML = `<p>${t.crop}</p><canvas width="${W}" height="${H}"></canvas><div class="row"><label>${t.lead} <select>${LEADS.map((l, i) => `<option value="${i}" ${i === 1 ? 'selected' : ''}>${l}</option>`).join('')}</select></label><button class="btn">${t.read}</button><span class="msg"></span></div>`;
@@ -46,7 +46,7 @@ export async function mount(root, E, onTilt = () => {}, assets) {
       x.drawImage(im, 0, 0, W, H); const a = Math.min(r[0], r[2]) | 0, b = Math.min(r[1], r[3]) | 0, w = Math.abs(r[2] - r[0]) | 0, h = Math.abs(r[3] - r[1]) | 0; if (w < 80 || h < 30) return show();
       const d = x.getImageData(a, b, w, h).data; let mm = gridSize(d, w, h); if (!mm) mm = +prompt(t.nogrid, (w / 250).toFixed(1)); if (!mm) return show();
       const o = trace(d, w, h, mm); show(); x.strokeStyle = '#1aa3c4'; x.lineWidth = Math.max(1.5, mm / 4); x.beginPath(); o.line.forEach((y, i) => { if (y === y) x.lineTo(a + i, b + y); }); x.stroke(); box.querySelector('.msg').textContent = `${o.seconds?.toFixed(1)} s`;
-      if (o.mv.length < 200) return; const L = Array(12).fill(null); L[+box.querySelector('select').value] = o.mv; q('.rd-in select').value = -1; load(L, { src: f.name });
+      if (o.mv.length < 200) return; const L = Array(12).fill(null); L[+box.querySelector('select').value] = o.mv; q('.rd-in select').value = -1; load(L, { src: f.name, user: true });
     };
   }
   function load(L, info) {
@@ -55,9 +55,14 @@ export async function mount(root, E, onTilt = () => {}, assets) {
       const t0 = performance.now(), mk = on.length >= 10 ? '12' : L[1] ? 'II' : 'I';
       if (mode === 'after') { const r = run(A, tensor(L)), m = A.th[mk]; res = { mk, z: r.z, map: r.map, T: r.L, th: m, p: [...r.z].map((z, j) => sig(A.cal[mk][j][0] * z + A.cal[mk][j][1])) }; res.score = [...r.z].map((z, j) => { const a = A.cal[mk][j][0], d = a * (z - m[j]); return sig(d * .9); }); res.flag = r.z[11] > m[11]; }
       else { const l = L[1] || on[0], r = run(B, stripTensor(l)); res = { va: r.z[0] > B.th, score: [sig(r.z[0] - B.th)], map: r.map, T: r.L }; }
-      const b = beats(on.map(l => l.subarray(0, 1000))); res.b = b; res.rate = rate(b); res.ms = performance.now() - t0; res.n = on.length; res.short = n < 950; paint();
+      const b = beats(on.map(l => l.subarray(0, 1000))); res.b = b; res.rate = rate(b); res.ms = performance.now() - t0; res.n = on.length; res.short = n < 950; paint(); qa('[data-ex]').forEach((b, j) => b.setAttribute('aria-pressed', j === cur.i)); if (cur.user) film(on, n);
       if (mode === 'after') onTilt((res.score[11] - .5) * .64); else onTilt(res.va ? .32 : -.1);
     }, 30);
+  }
+  /** Hands the finished reading to the replay. Nothing in it is invented there. */
+  function film(on, n) {
+    if (!onScan) return; const T = res.T, f = mode === 'after' ? 11 : 0; let rel = null; if (res.map) { const m = Array.from(res.map.subarray(f * T, (f + 1) * T)), so = [...m].sort((a, b) => a - b), lo = so[T >> 1], hi = so[T - 1]; rel = m.map(v => Math.max(0, (v - lo) / (hi - lo + 1e-6))); }
+    const say = q('.rd-say h3').textContent, flag = q('.rd-say').classList.contains('flag'); onScan({ kind: 'ecg', lang, leads: on.map(l => ({ v: highpass(l.subarray(0, 1000), 200), rel })), len: Math.min(1000, n), beats: res.b, rate: res.rate || 0, n: mode === 'after' ? 8 : 1, score: res.score, names: mode === 'after' ? t.names.slice(0, 8) : [t.va.replace('.', '')], total: on.reduce((s, l) => s + Math.min(1000, l.length), 0), secs: (res.ms / 1000).toFixed(2), answer: () => ({ title: say, flag }) });
   }
   async function share() {
     const b = q('.rd-share button'), p = q('.rd-share p'); if (!cur) return; b.disabled = true; p.textContent = t.sharing;

@@ -26,3 +26,4 @@ jobs:
       - run: uv venv
       - run: uv pip install numpy pytest
       - run: uv run --no-sync pytest -q tests/test_package.py
+      - run: node tests/emergency.mjs

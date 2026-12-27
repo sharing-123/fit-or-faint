@@ -72,6 +72,8 @@ It passed the bar set in the plan (lower interval end of at least 0.70 in both o
 
 **Can its reasons be trusted?** The page names the features that moved the tree models, as exact Shapley values. In 31 people held back from training, resetting the ten top-ranked features to that person's usual value lowered the score by 3.25. Resetting ten random features moved it by 0.23. The gap was 3.02 (95% interval 2.67 to 3.37), so the explanation is faithful to the tree models. That does not show the models are right.
 
+**Shuffled labels.** 12 networks averaged 0.44 (0.31 to 0.67) and 12 tree models averaged 0.49 (0.47 to 0.55) on the tuning patients. Chance is 0.5.
+
 **The heart in three more collections.** The frozen bedside alarm was run once on 44 seizures from Siena, 10 from PhysioNet szdb and 114 from newborns in Helsinki. Sustained false alarms: 0, 0 and 2. Peak heart rate rose by a median of 47 (23 to 62), 51 (23 to 54) and 4 (0 to 6) beats a minute (95% intervals in brackets), where the rate could be read.
 
 **Changes from the plan.** The plan listed 47 seizures in Siena; 44 could be used. Only one Siena patient had a seizure that spread to both sides, so the planned comparison of heart rate by spread could not be made there. The first shuffled-label network kept its best checkpoint, which was chosen with true labels and scored 0.72. We now keep the last checkpoint and repeat the shuffle.
@@ -90,7 +92,9 @@ flowchart LR
 
 This is our reading of the published recommendations. It does not replace them. The ECG networks read the second and third steps.
 
-**The gap.** Finding seizures from wearable EEG and ECG [has been done](https://doi.org/10.3390/bioengineering10040491), and we do not claim it as new. A PubMed search on 27 December 2026 for EEG with ECG, fainting, seizures and AI together in title or abstract found no paper. One search is not a systematic review.
+**The gap.** Finding seizures from wearable EEG and ECG [has been done](https://doi.org/10.3390/bioengineering10040491), and we do not claim it as new. A PubMed search on 27 December 2026 for EEG with ECG, fainting, seizures and AI together in title or abstract found no paper. The nearest tools ask questions: a machine-learning questionnaire for blackouts ([2020](https://doi.org/10.1212/CPJ.0000000000000726), [2025](https://doi.org/10.1212/CPJ.0000000000200448)) and a [phone app for epilepsy](https://doi.org/10.1016/j.seizure.2015.05.011) in India and Nepal. One search is not a systematic review.
+
+**Who it is for.** Indonesia has about 3,065 active neurologists. More than 400 are in Jakarta, and the six Papuan provinces share 21 to 25 ([PERDOSNI figures, press report, 2026](https://analisadaily.com/berita/baca/2026/11/20/1079724/perdosni-dorong-pemerataan-penanganan-neurologi-nasional/)). The map on the page also shows the 62 regencies the government listed as underdeveloped for 2020 to 2024 ([Perpres 63/2020](https://peraturan.go.id/files/ps63-2020.pdf)). We have not deployed the tool there yet.
 
 ## What came back
 
@@ -180,6 +184,10 @@ A second network watches one lead for ventricular tachycardia, flutter or fibril
 </table>
 
 ## Use it
+
+**When someone is convulsing now.** The [attack clock](https://sharing-123.github.io/fit-or-faint/#now) counts from the start of the attack and shows what the [2016 American Epilepsy Society guideline](https://doi.org/10.5698/1535-7597-16.1.48) asks for in each phase, with doses for the patient's weight. It is a rule from a guideline and not AI. `node tests/emergency.mjs` checks the doses. Newborns are not covered, and local protocol comes first.
+
+**With no signal.** [One HTML file](https://sharing-123.github.io/fit-or-faint/app/) of 29 MB holds the clock, the clinic steps and both readers.
 
 **In a clinic with no neurologist.** [Clinic mode](https://sharing-123.github.io/fit-or-faint/#clinic) goes through five steps: is it safe, the story, the heart, the brain, and a referral letter to print or copy. The story part is the published score of [Sheldon 2002](https://doi.org/10.1016/s0735-1097(02)01940-x), which had 94% sensitivity and 94% specificity in 539 patients. An ECG alarm always comes first. The combination of steps has not been tested in patients.
 

@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fit or Faint. Was it the brain, or the heart?</title>
-<meta name="description" content="An offline AI that reads the ECG after a first seizure or blackout and points out the heart conditions that imitate epilepsy. Tested on three continents.">
+<meta name="description" content="For the doctor who is alone with a seizure: a guideline clock for the attack, and AI that reads the heart and the brain afterwards. Works with no internet.">
 <meta property="og:image" content="https://sharing-123.github.io/fit-or-faint/og.jpg">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='16' fill='%2312070b'/><path d='M4 18h7l2-4 3 11 4-19 2 12h6' fill='none' stroke='%23e8354f' stroke-width='2.2'/></svg>">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="reader.css">
-<link rel="stylesheet" href="duet.css"><link rel="stylesheet" href="clinic.css"><link rel="stylesheet" href="motion.css">
+<link rel="stylesheet" href="duet.css"><link rel="stylesheet" href="clinic.css"><link rel="stylesheet" href="motion.css"><link rel="stylesheet" href="reach.css"><link rel="stylesheet" href="storm.css">
 <script type="importmap">{"imports": {"three": "./vendor/three.module.min.js", "three/addons/": "./vendor/addons/"}}</script>
 </head>
 <body>
@@ -17,11 +17,21 @@
 <canvas id="gl" aria-hidden="true"></canvas>
 <div id="tags" aria-hidden="true"></div>
 <div id="frame" aria-hidden="true"></div>
-<header><a href="#top">Fit <i>or</i> Faint</a><nav><a href="#clinic">Clinic</a><a href="#read">Read an ECG</a><a href="#brain">Brain and heart</a><a href="#proof">Results</a><a href="https://github.com/sharing-123/fit-or-faint">Code</a></nav></header>
+<header><a href="#top">Fit <i>or</i> Faint</a><nav><a href="#now">Emergency</a><a href="#clinic">Clinic</a><a href="#read">Read an ECG</a><a href="#brain">Brain and heart</a><a href="#proof">Results</a><a href="https://github.com/sharing-123/fit-or-faint">Code</a></nav></header>
 <nav id="rail" aria-label="Scenes"></nav>
-<main id="top"><div id="story"></div><div id="after"></div></main>
+<main id="top"><section id="storm" aria-label="A seizure, against the clock"><div class="stage"><canvas class="sm-gl" aria-hidden="true"></canvas><canvas class="sm-lines" aria-hidden="true"></canvas>
+<div class="sm-first" data-a="0" data-b=".115"><h2>A seizure will not wait <em>for a specialist.</em></h2><p class="sm-sub">Fit or Faint is for the doctor who is alone with it. A clock for the attack, then AI that reads the heart and the brain. It works with no internet.</p><div class="btns"><a class="btn" href="#now">Someone is convulsing now</a><a class="btn line" href="#read">Read an ECG</a></div></div>
+<div data-a=".17" data-b=".32"><h2>It starts in <em>one corner.</em></h2></div>
+<div data-a=".34" data-b=".5"><h2>Then it takes <em>both sides.</em></h2></div>
+<div data-a=".53" data-b=".625"><h2>This one stopped after 72 seconds.</h2></div>
+<div data-a=".645" data-b=".755"><h2>The next one <em>may not.</em></h2></div>
+<div data-a=".77" data-b=".855"><h2>At five minutes, <em>someone has to act.</em></h2><p class="sm-sub">The guideline calls for a drug now. In much of the world, a general doctor gives it alone.</p></div>
+<div data-a=".875" data-b=".975"><h2>And sometimes it was <em>never the brain.</em></h2></div>
+<div class="sm-hr"><b>49</b>beats a minute</div><div class="sm-eeg">EEG, two channels</div>
+<p class="sm-cap">Clock, lines and heart rate up to 72 seconds: one real seizure, SeizeIT2, CC0. The path of the light over the brain is an illustration.</p></div></section><div id="story"></div><div id="after"></div></main>
 <div id="tip" hidden></div>
 <noscript><p class="plain">This page needs JavaScript. The results and the code are in the repository at github.com/sharing-123/fit-or-faint.</p></noscript>
+<script type="module" src="storm.js"></script>
 <script type="module" src="main.js"></script>
 </body>
 </html>

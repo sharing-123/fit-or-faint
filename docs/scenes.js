@@ -46,9 +46,15 @@ const at = (a, t) => { const x = clamp(t) * (a.length - 1), i = Math.min(a.lengt
 const beat = t => { const x = t - Math.floor(t), g = (m, s, a) => a * Math.exp(-(((x - m) / s) ** 2)); return g(.2, .03, .13) - g(.335, .009, .14) + g(.36, .012, 1) - g(.385, .011, .24) + g(.6, .05, .26); };
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), store = {};
-export async function preload() {
+let once; export const preload = () => once ??= load();
+async function load() {
   const get = f => loader.loadAsync(`models/${f}.glb`).then(r => { const s = r.scene; s.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(s), c = b.getCenter(V(0, 0)), d = b.getSize(V(0, 0)); store[f] = { s, c, k: 1 / Math.max(d.x, d.y, d.z) }; });
   await Promise.all(['heart', 'brain'].map(get));
+}
+/** The brain as one plain geometry, centred, with its longest side equal to size. */
+export function brainShape(size) {
+  const { s, c, k } = store.brain, P = [], N = [], I = [], v = new THREE.Vector3(); let base = 0; s.traverse(o => { if (!o.isMesh) return; const p = o.geometry.attributes.position, n = o.geometry.attributes.normal, m = new THREE.Matrix3().getNormalMatrix(o.matrixWorld); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld).sub(c).multiplyScalar(k * size); P.push(v.x, v.y, v.z); v.fromBufferAttribute(n, i).applyMatrix3(m).normalize(); N.push(v.x, v.y, v.z); } const x = o.geometry.index; for (let i = 0; i < x.count; i++) I.push(x.getX(i) + base); base += p.count; });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(I); return g;
 }
 function organ(name, size, material) {
   const { s, c, k } = store[name], g = new THREE.Group(), inner = s.clone(true); inner.traverse(o => { if (o.isMesh) { o.material = typeof material === 'function' ? material(o.name || o.parent?.name || '') : material; o.castShadow = o.receiveShadow = true; } });

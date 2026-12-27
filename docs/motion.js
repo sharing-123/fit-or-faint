@@ -1,0 +1,46 @@
+// Scroll-driven motion. Every line that moves is a real recording from docs/duet.json. Scrolling back plays it backwards.
+const i16 = s => new Int16Array(Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ease = u => { u = cl(u); return u * u * (3 - 2 * u); }, seg = (p, a, b) => ease((p - a) / (b - a));
+const ICE = [159, 224, 242], GAR = [255, 90, 112], rgb = (c, a = 1) => `rgba(${c.join()},${a})`;
+const fit = c => { const d = Math.min(innerWidth < 820 ? 1.5 : 2, devicePixelRatio || 1), w = c.clientWidth, h = c.clientHeight; if (c.width !== Math.round(w * d) || c.height !== Math.round(h * d)) { c.width = Math.round(w * d); c.height = Math.round(h * d); } const x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, w, h); return [x, w, h, d]; };
+export async function mount(root) {
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches, fine = matchMedia('(hover: hover) and (pointer: fine)').matches, D = await fetch('duet.json').then(r => r.json()), S = D.items[0], e = i16(S.eeg), n = e.length / 2, A = D.before, eeg = e.subarray(0, n), ecg = i16(S.ecg);
+  const live = new Set(), watch = new IntersectionObserver(L => { L.forEach(q => q.isIntersecting ? live.add(q.target) : live.delete(q.target)); ask(); }, { rootMargin: '12% 0px' }); let queued = 0; const ask = () => { if (!queued) queued = requestAnimationFrame(() => { queued = 0; for (const el of live) el._draw?.(); }); };
+  const track = (el, f) => { el._draw = f; watch.observe(el); }; addEventListener('scroll', ask, { passive: true }); addEventListener('resize', ask);
+  await document.fonts.ready;
+
+  // 1. The word that changes organ.
+  const K = root.querySelector('#turn');
+  if (K) {
+    const cv = K.querySelector('canvas'), num = K.querySelector('.tn-num'), says = [...K.querySelectorAll('.tn-say p')], off = document.createElement('canvas'), hr = t => { const u = cl((t + A) / 2, 0, S.hr.length - 1.001), i = u | 0; return S.hr[i] * (1 - u + i) + S.hr[i + 1] * (u - i); };
+    K.querySelector('.tn-cap').textContent = `One real seizure that spread to both sides of the brain. Same person, same clock. SeizeIT2, ${S.sub}, CC0. The heart rose by ${S.rise} beats a minute here. The typical rise for this type is ${S.typical}.`;
+    let last = -1; const word = (x, w, h, s, size) => { x.font = `500 ${size}px Cormorant, Georgia, serif`; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.fillText(s, w / 2, h * .535 + size * .26); };
+    const draw = p => {
+      const [x, w, h, d] = fit(cv); if (!w) return; if (off.width !== cv.width || off.height !== cv.height) { off.width = cv.width; off.height = cv.height; } const o = off.getContext('2d'), size = Math.min(w * .43, h * .72), t = -8 + 66 * cl((p - .04) / .82), turn = seg(p, .3, .62), cut = -40 + (w + 80) * turn, zoom = 1 + 9 * seg(p, .9, 1) ** 2, gone = 1 - seg(p, .93, 1), rise = seg(p, 0, .1);
+      x.save(); x.globalAlpha = gone; x.translate(w / 2, h * .535); x.scale(zoom, zoom); x.translate(-w / 2, -h * .535);
+      const rows = w < 620 ? 9 : 13, span = w < 620 ? 3.2 : 6, gap = size * .8 / rows, y0 = h * .535 - size * .44;
+      [['brain', eeg, ICE, cut, w, 420, 1.3], ['heart', ecg, GAR, 0, cut, 11000, 2]].forEach(([s, v, col, a, b, sc, lw], side) => {
+        if (b - a < 1) return; o.setTransform(d, 0, 0, d, 0, 0); o.globalCompositeOperation = 'source-over'; o.clearRect(0, 0, w, h); o.save(); o.beginPath(); o.rect(a, 0, b - a, h); o.clip(); o.fillStyle = side ? '#3a0c17' : '#10242b'; word(o, w, h, s, size); o.globalCompositeOperation = 'source-atop'; o.lineWidth = lw; o.lineJoin = 'round';
+        for (let r = 0; r < rows; r++) { const start = (t + A - span + (r - rows / 2) * (side ? .9 : 1.7)) * 100, y = y0 + (r + .5) * gap; o.strokeStyle = rgb(col, .42 + .58 * (1 - Math.abs(r / (rows - 1) - .5) * 1.5)); o.beginPath(); const st = Math.max(1, span * 100 / w * 1.3); for (let i = 0; i <= span * 100; i += st) { const j = cl(Math.round(start + i), 0, n - 1); o.lineTo(i / (span * 100) * w, y - cl(v[j] / sc, -1.7, 1.7) * gap * (side ? .95 : 1.15)); } o.stroke(); }
+        o.globalCompositeOperation = 'source-over'; o.restore(); x.globalAlpha = gone * rise; x.drawImage(off, 0, 0, w, h);
+      });
+      if (turn > 0 && turn < 1) { const top = h * .535 - size * .47, tall = size * .82; x.save(); x.translate(cut, top + tall / 2); x.scale(size * .13, tall / 2); const q = x.createRadialGradient(0, 0, 0, 0, 0, 1); [[0, .34], [.25, .19], [.5, .08], [.75, .02], [1, 0]].forEach(([u, v]) => q.addColorStop(u, `rgba(246,236,224,${v})`)); x.fillStyle = q; x.fillRect(-1, -1, 2, 2); x.restore(); const g = x.createLinearGradient(0, top, 0, top + tall); g.addColorStop(0, 'rgba(246,236,224,0)'); g.addColorStop(.2, 'rgba(246,236,224,.95)'); g.addColorStop(.8, 'rgba(246,236,224,.95)'); g.addColorStop(1, 'rgba(246,236,224,0)'); x.fillStyle = g; x.fillRect(cut - .8, top, 1.6, tall); } x.restore();
+      num.textContent = Math.round(hr(t)); K.style.setProperty('--n', seg(p, .5, .62) * gone); K.style.setProperty('--c', seg(p, .02, .1) * gone); says.forEach((q, i) => { const [a, b] = [[.03, .29], [.31, .58], [.6, .92]][i], u = Math.min(seg(p, a, a + .06), 1 - seg(p, b - .04, b)); q.style.opacity = u; q.style.transform = `translateY(${(1 - u) * (p > (a + b) / 2 ? -26 : 26)}px)`; });
+    };
+    if (still) { K.classList.add('still'); track(K, () => draw(.8)); } else track(K, () => { const r = K.getBoundingClientRect(), p = cl(-r.top / (r.height - innerHeight)); if (p !== last || cv.clientWidth !== K._w) { last = p; K._w = cv.clientWidth; draw(p); } }); K._at = draw;
+  }
+
+  // 2. Seams: the signal draws itself between sections, brain and heart in turn.
+  const secs = [...root.querySelectorAll(':scope .wrap > section')].filter(s => s.id !== 'turn' && s.previousElementSibling?.id !== 'turn');
+  secs.slice(1).forEach((s, k) => { if (s.classList.contains('two') && k % 2) return; const c = document.createElement('canvas'); c.className = 'seam'; c.setAttribute('aria-hidden', 'true'); s.before(c); const h1 = k % 4 < 2, v = h1 ? ecg : eeg, col = h1 ? GAR : ICE, from = (h1 ? 3400 : 7600) + k * 137 % 900, sc = h1 ? 11000 : 1500;
+    track(c, () => { const r = c.getBoundingClientRect(), p = still ? 1 : ease((innerHeight * .98 - r.top) / (innerHeight * .62)), [x, w, h] = fit(c), N = w < 620 ? 420 : 900, m = Math.floor(N * p), P = []; for (let i = 0; i <= m; i++) P.push([i / N * w, h / 2 - cl(v[(from + i) % n] / sc, -1.1, 1.1) * h * .4 * Math.sin(Math.PI * cl(i / N * 1.02, .02, .98)) ** .5]); if (P.length < 2) return; const g = x.createLinearGradient(0, 0, w, 0); g.addColorStop(0, rgb(col, 0)); g.addColorStop(cl(p * .7), rgb(col, .55)); g.addColorStop(cl(p), rgb(col, p > .98 ? .12 : 1)); x.strokeStyle = g; x.lineJoin = 'round'; x.lineWidth = 1.5; x.beginPath(); P.forEach(q => x.lineTo(...q)); x.stroke(); if (p < .995) { const [a, b] = P[m], q = x.createRadialGradient(a, b, 0, a, b, 26); q.addColorStop(0, rgb(col, .8)); q.addColorStop(1, rgb(col, 0)); x.fillStyle = q; x.fillRect(a - 26, b - 26, 52, 52); } }); });
+  if (still) return { turn: K?._at };
+
+  // 3. Headings arrive word by word. 4. Panels settle flat. 5. Groups follow each other.
+  root.querySelectorAll('.wrap h2').forEach(h => { let i = 0; const cut = el => [...el.childNodes].forEach(c => { if (c.nodeType === 3) { const f = document.createDocumentFragment(); c.textContent.split(/(\s+)/).forEach(t => { if (!t.trim()) { f.append(t); return; } const s = document.createElement('span'); s.className = 'wd'; s.style.setProperty('--i', i++); s.textContent = t; f.append(s); }); c.replaceWith(f); } else if (c.nodeType === 1) cut(c); }); cut(h); h.classList.add('mv'); });
+  root.querySelectorAll('.path, .gapmap, .checks, .rise, .btns, .refs, .api').forEach(g => { g.classList.add('mv', 'grp'); [...g.children].forEach((c, i) => c.style.setProperty('--i', Math.min(i, 9))); }); root.querySelectorAll('.wrap .lead, .wrap table, .wrap .fig').forEach(q => q.classList.add('mv', 'up'));
+  const show = new IntersectionObserver(L => L.forEach(q => { if (q.isIntersecting) { q.target.classList.add('in'); show.unobserve(q.target); } }), { rootMargin: '0px 0px -9% 0px', threshold: .01 }); root.querySelectorAll('.mv').forEach(q => show.observe(q));
+  root.querySelectorAll('#duet, #clinic-app, #read, #twin').forEach(q => { q.classList.add('settle'); track(q, () => { const r = q.getBoundingClientRect(), u = 1 - ease((innerHeight * 1.05 - r.top) / (innerHeight * .6)); q.style.transform = u > .001 ? `perspective(1600px) translateY(${u * 70}px) rotateX(${u * 9}deg) scale(${1 - u * .07})` : 'none'; }); });
+  if (fine) { root.addEventListener('pointermove', q => { const c = q.target.closest('.path > div, .gapmap > div, .checks > div'); if (c) { const r = c.getBoundingClientRect(); c.style.setProperty('--x', q.clientX - r.left + 'px'); c.style.setProperty('--y', q.clientY - r.top + 'px'); } }, { passive: true });
+    document.querySelectorAll('.btns .btn').forEach(b => { b.addEventListener('pointermove', q => { const r = b.getBoundingClientRect(); b.style.translate = `${(q.clientX - r.left - r.width / 2) * .16}px ${(q.clientY - r.top - r.height / 2) * .22}px`; }); b.addEventListener('pointerleave', () => { b.style.translate = ''; }); }); }
+  return { turn: K?._at };
+}

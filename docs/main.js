@@ -22,6 +22,7 @@ import('./clinic.js').then(m => { window.desk = m.mount($('#clinic-app'), { ecg:
 import('./reader.js').then(m => m.mount($('#read'), E, z => { if (window.world) window.world.tilt(z); window.desk?.refresh(); })).then(r => { window.reader = r; }).catch(e => console.warn('reader', e.message));
 
 if ($('#twin')) import('./duo.js').then(m => m.mount($('#twin'), { trusted: E.eeg.trusted })).then(d => { window.duo = d; }).catch(e => console.warn('duo', e.message));
+if (!capture) import('./motion.js').then(m => m.mount($('#after'))).then(d => { window.motion = d; }).catch(e => console.warn('motion', e.message));
 import('./duet.js').then(m => m.mount($('#duet'))).then(d => { window.duet = d; }).catch(e => console.warn('duet', e.message));
 
 const small = () => innerWidth <= 820, still = matchMedia('(prefers-reduced-motion: reduce)').matches;

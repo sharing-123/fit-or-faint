@@ -22,9 +22,9 @@ if __name__ == '__main__':
         rows = lambda Z: [dict(p=p, k=k, u=u, z=z, ov=windows(x.shape[2], sz, V.STEP)[1], sz=sz, h=x.shape[2] / 360000) for (p, x, sz, k, u), z in zip(D, Z)]
         def show(name, Z):
             R = rows(Z)
-            for V.CENTER, k in itertools.product((0, .5, 1), (1, 5, 9)):
+            for V.CENTER, k in itertools.product((0, .5), (1, 9, 15, 21)):
                 th = V.limit(R, k); Y, z, P = V.flat(R, k); per = [V.roc_auc_score(Y[P == p], z[P == p]) for p in np.unique(P) if 0 < Y[P == p].sum() < (P == p).sum()]; s = V.caught(R, k, th); print(f'{name:26s} center {V.CENTER} smooth {k} AUROC {V.roc_auc_score(Y, z):.4f} AP {V.average_precision_score(Y, z):.3f} person {np.median(per):.4f} caught {np.mean([x[2] for x in s]):.3f} at {V.false_rate(R, k, th):.2f}/h', flush=True)
         tr = [m for m in M if m.startswith('trees')]; nn = [m for m in M if m not in tr]; avg = lambda L: [np.mean(q, 0) for q in zip(*(M[m] for m in L))]
         for m in M: show(m, M[m])
         if tr and nn:
-            for w in (.25, .5, .75): show(f'trees {w} nets {1 - w:.2f}', [w * a + (1 - w) * b for a, b in zip(avg(tr), avg(nn))])
+            for w in (.3, .4, .5, .6, .7): show(f'trees {w} nets {1 - w:.2f}', [w * a + (1 - w) * b for a, b in zip(avg(tr), avg(nn))])

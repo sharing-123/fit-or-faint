@@ -8,15 +8,25 @@ def nets(files):
     o = []
     for f in files: c = torch.load(f, map_location='cpu'); n = Net(c['w']); n.load_state_dict(c['sd']); o.append(n.to(dev).eval())
     return o
+def members(files):
+    """Networks (.pt) and boosted trees (.txt, with their column list in .json). Frozen files may include the .json."""
+    import lightgbm as lgb; t = [f for f in files if f.endswith('.txt')]; return nets([f for f in files if f.endswith('.pt')]), [(lgb.Booster(model_file=f), json.load(open(f[:-4] + '.json'))['cols']) for f in t]
+def mix(x, M, w):
+    """Trees get weight w, networks 1 - w; each kind is averaged first. x: stretches (S, 2, T)."""
+    N, T = M; o = 0
+    if N and w < 1: o = o + (1 - w) * np.mean([score(n, x, STEP)[1] for n in N], 0)
+    if T and w > 0:
+        from features_eeg import full; X = [full(s) for s in x]; o = o + w * np.mean([[m.predict(f[:, c], raw_score=True, num_threads=4) for f in X] for m, c in T], (0, 1))
+    return o
 CENTER = 0
 def smooth(z, k):
     """Moving mean over k windows. With CENTER the middle value of the whole piece is taken off first, times CENTER, so each person is compared with themselves."""
     z = z - CENTER * np.median(z); return z if k == 1 else np.convolve(np.pad(z, k // 2, mode='edge'), np.ones(k) / k, 'valid')
-def run(names, N):
-    """One row per piece: person, kind, logits (mean over networks), overlap with a seizure, seizures, hours."""
+def run(names, M, w):
+    """One row per piece: person, kind, ensemble logits, overlap with a seizure, seizures, hours."""
     R = []
     for p in names:
-        for x, sz, k, u in load(p): z = np.mean([score(n, x, STEP)[1] for n in N], 0); R.append(dict(p=p, k=k, u=u, z=z, ov=windows(x.shape[2], sz, STEP)[1], sz=sz, h=x.shape[2] / 360000))
+        for x, sz, k, u in load(p): z = mix(x, M, w); R.append(dict(p=p, k=k, u=u, z=z, ov=windows(x.shape[2], sz, STEP)[1], sz=sz, h=x.shape[2] / 360000))
     return R
 def alarms(z, th): a = z > th; a = a[1:] & a[:-1]; i = np.where(a)[0] + 1; return i[np.r_[True, np.diff(i) > 15]] if len(i) else i     # two windows in a row; alarms within 30 seconds are one
 def flat(R, k):
@@ -46,11 +56,11 @@ def limit(R, k):
 if __name__ == '__main__':
     c = sys.argv[1]
     if c in ('tune', 'freeze'):
-        F = sorted(sys.argv[2:] or glob.glob('data/runs/eeg_s*.pt')); T = [p for p in split()['tune'] if os.path.exists(f'data/eeg/{p}.npz')]; R = run(T, nets(F)); print(len(F), 'networks', len(T), 'tuning patients')
+        F = sorted(sys.argv[2:] or glob.glob('data/runs/eeg_s*.pt')); T = [p for p in split()['tune'] if os.path.exists(f'data/eeg/{p}.npz')]; W = float(os.environ.get('TREES', 0)); assert W > 0 or not any(f.endswith('.txt') for f in F); R = run(T, members(F), W); F += [f[:-4] + '.json' for f in F if f.endswith('.txt')]; print(F, 'tree weight', W, len(T), 'tuning patients')
         for CENTER, k in ((c, k) for c in (0, .5, 1) for k in (1, 5, 9, 15)): th = limit(R, k); Y, Z, _ = flat(R, k); s = caught(R, k, th); print('center', CENTER, 'smooth', k, f'AUROC {roc_auc_score(Y, Z):.4f} AP {average_precision_score(Y, Z):.4f} caught {np.mean([x[2] for x in s]):.3f} at {false_rate(R, k, th):.2f} an hour')
         if c == 'freeze':
-            assert not os.path.exists(FZ); k, CENTER = int(os.environ['SMOOTH']), float(os.environ['CENTER']); json.dump(dict(files={f: sha(f) for f in F}, smooth=k, center=CENTER, limit=limit(R, k), rule='one false alarm an hour on tuning patients, two windows in a row', tune=summary(R, k, limit(R, k)), frozen_at=time.strftime('%Y-%m-%d %H:%M')), open(FZ, 'w'), indent=1); print('frozen')
+            assert not os.path.exists(FZ); k, CENTER = int(os.environ['SMOOTH']), float(os.environ['CENTER']); json.dump(dict(files={f: sha(f) for f in F}, tree_weight=W, smooth=k, center=CENTER, limit=limit(R, k), rule='one false alarm an hour on tuning patients, two windows in a row', tune=summary(R, k, limit(R, k)), frozen_at=time.strftime('%Y-%m-%d %H:%M')), open(FZ, 'w'), indent=1); print('frozen')
     else:
         o = f'results/eeg_{c}.json'; assert not os.path.exists(o), 'already scored once'; Z = json.load(open(FZ)); assert all(sha(f) == h for f, h in Z['files'].items()), 'weights changed'; CENTER = Z['center']
-        names = split()['test'] if c == 'internal' else sorted(os.path.basename(f)[:-4] for f in glob.glob(f"data/eeg/{dict(siena='PN', chb='chb', helsinki='hel')[c]}*.npz")); R = run(names, nets(Z['files'])); s = summary(R, Z['smooth'], Z['limit'], dict(chb21='chb01')); s['scored_at'] = time.strftime('%Y-%m-%d %H:%M')
+        names = split()['test'] if c == 'internal' else sorted(os.path.basename(f)[:-4] for f in glob.glob(f"data/eeg/{dict(siena='PN', chb='chb', helsinki='hel')[c]}*.npz")); R = run(names, members(Z['files']), Z['tree_weight']); s = summary(R, Z['smooth'], Z['limit'], dict(chb21='chb01')); s['scored_at'] = time.strftime('%Y-%m-%d %H:%M')
         np.savez_compressed(f'data/runs/eeg_scores_{c}.npz', meta=np.array(json.dumps([{a: b for a, b in r.items() if a not in ('z', 'ov')} for r in R])), **{f'z{i}': r['z'] for i, r in enumerate(R)}); json.dump(s, open(o, 'w'), indent=1); print({a: b for a, b in s.items() if a != 'auc_by_person'})

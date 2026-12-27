@@ -136,3 +136,15 @@ The EEG reader may now be an ensemble of two kinds of model, both trained on the
 
 Tuning patients choose the members, their weights, the smoothing and the baseline correction. Many choices are compared there, so the tuning score is optimistic and will not be quoted as a result.
 Because the baseline uses the whole recording, the reader works on a finished recording and is not a live alarm. The alarm rule, the endpoints, the open-once rule and the 0.70 bar for the page do not change.
+
+# Amendment 4
+
+Written on 27 December 2026, before the internal test, Siena, CHB-MIT or the newborn set had been scored.
+
+The page shows which signal features moved the tree part of the EEG ensemble, as exact Shapley values. We test whether that explanation can be trusted.
+1. In internal-test patients, take every window that lies at least half inside a marked seizure. Rank its features by Shapley value.
+2. Replace the ten features that pushed most toward a seizure with that person's typical value (the middle value over the recording) and score the window again. Do the same with ten features drawn at random, 20 times.
+3. The endpoint is the drop in score with the ranked features minus the drop with random features, averaged within each person. The 95% interval comes from resampling people.
+4. If the lower end is not above zero, the page will say that the explanation failed this test.
+
+This checks that the explanation is faithful to the model. It does not show that the model is right.

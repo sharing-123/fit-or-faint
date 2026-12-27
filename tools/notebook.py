@@ -51,7 +51,32 @@ for ax, (name, leads, source) in zip(axes, real["during"]):
     ax.set_facecolor(PAPER); ax.plot(np.arange(len(v)) / 100, v, color="#c4122f" if hit else INK, lw=1.1); ax.set_yticks([]); ax.tick_params(colors=INK); [s.set_visible(False) for s in ax.spines.values()]
     ax.set_title(f"{name}  |  {'VENTRICULAR RHYTHM' if hit else 'no ventricular rhythm'}", loc="left", color=INK, fontsize=11)
 plt.tight_layout(); plt.show()""")
-md(f"{clip('verdict', 'Glass columns filled to the AUROC in each place')}\n\n## 6. The external tests\n\nWeights and limits were frozen first. Minas Gerais and the 11 hospitals were opened once, after that. Georgia and Shandong are a second look, because an earlier version had already been there.")
+md("""## 6. One seizure, two organs
+
+EEG and ECG from the same person at the same moment (SeizeIT2, CC0). For each type we show the seizure whose heart-rate rise is closest to the median of that type, not the most dramatic one. The shaded band is the seizure as marked in the EEG.""")
+code("""import base64
+DUET = json.load(open("docs/duet.json")); NIGHT, ICE, ICE2, GARNET, COPPER, SOFT = "#0c0508", "#9fe0f2", "#5fa9bd", "#ff5a70", "#e2a27a", "#d9c6bd"
+i16 = lambda s: np.frombuffer(base64.b64decode(s), "<i2").astype(float)
+def duet(q, a=-5, b=25):
+    eeg, ecg = i16(q["eeg"]).reshape(2, -1), i16(q["ecg"]); t = np.arange(len(ecg)) / 100 - DUET["before"]; w = (t >= a) & (t <= b)
+    fig = plt.figure(figsize=(15, 8.2), facecolor=NIGHT); gs = fig.add_gridspec(4, 1, height_ratios=[1, 1, 1.1, 1.1], hspace=.12)
+    for k, (v, c, name) in enumerate([(eeg[0], ICE, "Brain\\nEEG, ear"), (eeg[1], ICE2, "Brain\\nEEG, across"), (ecg, GARNET, "Heart\\nECG")]):
+        ax = fig.add_subplot(gs[k]); ax.set_facecolor(NIGHT); s = np.quantile(np.abs(v), .99) * 1.6
+        for lw, al in ((5, .07), (2.6, .16), (1, 1)): ax.plot(t[w], np.clip(v[w] / s, -1, 1), color=c, lw=lw, alpha=al)
+        ax.axvspan(max(0, a), min(q["dur"], b), color=ICE, alpha=.06, lw=0); ax.set(xlim=(a, b), ylim=(-1.05, 1.05), yticks=[], xticks=[]); ax.set_ylabel(name, rotation=0, ha="right", va="center", color=c, fontsize=12, labelpad=12); [x.set_visible(False) for x in ax.spines.values()]
+    ax = fig.add_subplot(gs[3]); ax.set_facecolor(NIGHT); ax.fill_between(q["t"], q["hr"], min(q["hr"]) - 5, color=GARNET, alpha=.18, lw=0); ax.plot(q["t"], q["hr"], color=GARNET, lw=2.4); ax.axvspan(0, q["dur"], color=ICE, alpha=.06, lw=0); ax.axvspan(a, b, fill=False, ec=COPPER, lw=1.2)
+    ax.set(xlim=(q["t"][0], q["t"][-1]), xlabel="Seconds from the start of the seizure"); ax.set_ylabel("Beats\\na minute", rotation=0, ha="right", va="center", color=GARNET, fontsize=12, labelpad=12); ax.tick_params(colors=SOFT, length=0); ax.xaxis.label.set_color(SOFT); [x.set_visible(False) for x in ax.spines.values()]
+    fig.suptitle(f"{q['title']}: the heart rose by {q['rise']} beats a minute", color="#f6ece0", fontsize=20, family="serif", y=.95); plt.show()
+
+for q in DUET["items"]:
+    duet(q)""")
+md("## 7. The further it spreads, the harder the heart runs\n\nMedian rise in peak heart rate with 95% intervals, resampled by patient. This is exploratory, and movement can raise the heart rate too.")
+code("""T = E["beat"]["type"]; rows = [("Spreads to both sides", T["focal to bilateral"], GARNET), ("Large movements", T["hyperkinetic"], COPPER), ("Automatisms", T["automatisms"], COPPER), ("No motor signs", T["no motor signs"], ICE), ("Before the attack", dict(rise=E["beat"]["control_rise"], n=E["beat"]["n"], patients=E["beat"]["patients"]), "#a98f89")][::-1]
+fig, ax = plt.subplots(figsize=(13, 4.6), facecolor=NIGHT); ax.set_facecolor(NIGHT)
+for y, (n, v, c) in enumerate(rows):
+    m, lo, hi = v["rise"]; ax.plot([lo, hi], [y, y], color=c, lw=5, alpha=.45, solid_capstyle="round"); ax.scatter(m, y, s=230, color=c, zorder=3); ax.text(hi + 1.5, y, f"+{m:.0f}", color=c, va="center", fontsize=17, family="serif"); ax.text(-1.5, y, f"{n}\\n{v['n']} seizures, {v['patients']} people", color="#f6ece0", ha="right", va="center", fontsize=11)
+ax.set(xlim=(0, 85), yticks=[], xlabel="Beats a minute above baseline"); ax.tick_params(colors=SOFT, length=0); ax.xaxis.label.set_color(SOFT); [x.set_visible(False) for x in ax.spines.values()]; plt.subplots_adjust(left=.24); plt.show()""")
+md(f"{clip('verdict', 'Glass columns filled to the AUROC in each place')}\n\n## 8. The external tests\n\nWeights and limits were frozen first. Minas Gerais and the 11 hospitals were opened once, after that. Georgia and Shandong are a second look, because an earlier version had already been there.")
 code("""BG, PEARL = "#0c0508", "#f6ece0"; HUE = dict(code15b="#7fd0e6", cpsc="#e2a27a", georgia="#ff5a70", sph="#f0e4d6"); NAME = dict(code15b="Minas Gerais, Brazil", cpsc="11 hospitals, China", georgia="Georgia, USA", sph="Shandong, China")
 plt.rcParams.update({"figure.facecolor": BG, "axes.facecolor": BG, "text.color": PEARL, "axes.labelcolor": PEARL, "xtick.color": PEARL, "ytick.color": PEARL, "axes.edgecolor": "#57343a", "font.size": 12})
 rows = [(k, m, v["res"][m]["red_flag"]) for k, v in E["ext"].items() for m in ("12", "II", "I")][::-1]
